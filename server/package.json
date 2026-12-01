@@ -1,0 +1,10 @@
+{
+  "name": "ltcmineme-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node index.mjs",
+    "check": "node --check index.mjs && node --check providers/litecoin-core.mjs && node --check providers/pool-api.mjs"
+  }
+}
