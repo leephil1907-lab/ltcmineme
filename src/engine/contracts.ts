@@ -1,7 +1,6 @@
-import type { ContractStatus } from './types';
 export type ContractState='draft'|'pending_payment'|'active'|'suspended'|'completed'|'cancelled';
 export type ContractEvent='submit'|'payment_confirmed'|'pause'|'resume'|'expire'|'cancel';
-const transitions:Record<ContractState,Partial<Record<ContractEvent,ContractState>> = {draft:{submit:'pending_payment',cancel:'cancelled'},pending_payment:{payment_confirmed:'active',cancel:'cancelled'},active:{pause:'suspended',expire:'completed',cancel:'cancelled'},suspended:{resume:'active',cancel:'cancelled',expire:'completed'},completed:{},cancelled:{}};
+const transitions:Record<ContractState,Partial<Record<ContractEvent,ContractState>>> = {draft:{submit:'pending_payment',cancel:'cancelled'},pending_payment:{payment_confirmed:'active',cancel:'cancelled'},active:{pause:'suspended',expire:'completed',cancel:'cancelled'},suspended:{resume:'active',cancel:'cancelled',expire:'completed'},completed:{},cancelled:{}};
 export interface ContractTransition {from:ContractState;event:ContractEvent;to:ContractState;at:string;actor:string;reason?:string;}
 export function transitionContract(state:ContractState,event:ContractEvent,actor:string,at=new Date().toISOString(),reason?:string):ContractTransition{const next=transitions[state][event];if(!next)throw new Error(`Invalid contract transition: ${state} → ${event}`);return{from:state,event,to:next,at,actor,reason};}
 export interface ContractTerms {contractId:string;planId:string;currency:'LTC'|'USD';amount:string;hashrate:number;hashrateUnit:'MH/s'|'GH/s';durationDays:number;maintenancePerDay:string;disclosureVersion:string;}
