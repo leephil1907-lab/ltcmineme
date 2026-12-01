@@ -28,15 +28,26 @@ it never substitutes invented data. The web app prefers these endpoints when
 public feeds (Blockchair / CoinPaprika / CoinGecko), each attributed in-product.
 
 ## Database gate status
-Core + immutable-ledger migrations (`supabase/migrations/`) are written, hardened
-(fingerprint idempotency, `security invoker` + pinned search_path, service-role-only
-grants) and verified locally in the sequence above. Project provisioning via the API
-was blocked by a Supabase organization quota error (the org reports 2/2 active free
-projects while only one is listed — a stale counter on the provider side). As soon as
-the dedicated project exists: apply every migration in filename order, verify RLS,
-confirm `post_ledger_transaction` is granted to `service_role` only, then set
-`SUPABASE_*` on the API service and `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` on
-the frontend for the marketplace catalog and account gates.
+All six migrations in `supabase/migrations/` are applied to the dedicated
+SilverHash Supabase project (eu-central-1) and verified against the live database:
+all 11 core tables plus `market_offers` run with RLS enabled; `post_ledger_transaction`
+is EXECUTE-granted to `service_role` only (anon and authenticated are denied at the
+RPC layer); both immutability triggers (`ledger_entries_immutable`,
+`ledger_transactions_immutable`) are live with a pinned-search-path guard function.
+The posting function passed a rolled-back smoke test (zero residue): a balanced
+two-entry posting commits with one transaction id; an identical-payload replay
+returns the same id; a mutated-payload replay, an unbalanced posting, a
+single-entry posting, a too-short idempotency key, and an unknown account reference
+are all rejected. Anonymous REST access can read only published `market_offers`
+rows and cannot insert.
+
+Frontend wiring is complete: `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are set
+on Vercel (production, preview, development) and the deployed bundle embeds the
+catalog path with no mock/demo markers. The anon key is a public client value; the
+service-role key stays server-side only. Remaining database work: an operator must
+insert real plan inventory (hashrate, price, duration, slots) with the service role —
+until then the marketplace honestly reports empty inventory. Set `SUPABASE_*` on the
+API service when it is deployed.
 
 ## Admin configuration
 Set `VITE_API_BASE_URL`, `VITE_SUPABASE_URL`, and `VITE_SUPABASE_ANON_KEY` on the separate admin deployment. Grant admin access only through `public.admin_roles`; profile metadata is not an authorization source.
@@ -62,7 +73,9 @@ The ledger posting function validates balanced debit/credit entries, enforces id
 Deposit creation, contract purchases, reward posting, withdrawals and payout broadcasting remain disabled until their verified provider and approval workflows are implemented.
 
 ## Go-live requirements
-1. Configure a dedicated Supabase project and apply both migrations.
+1. ~~Configure a dedicated Supabase project and apply the migrations.~~ Done for the
+   production SilverHash project — all six migrations applied and verified; apply the
+   same sequence to any new environment.
 2. Test RLS with anonymous, ordinary-user and admin accounts.
 3. Connect and verify a synchronized Litecoin Core node, initially on testnet.
 4. Select real Scrypt mining infrastructure and verify worker/share/reward attribution.
