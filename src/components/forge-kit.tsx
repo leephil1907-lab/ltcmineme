@@ -1,8 +1,8 @@
-import type {ButtonHTMLAttributes,ReactNode} from 'react';
+import type {ReactNode} from 'react';\nimport type {HTMLMotionProps} from 'framer-motion';
 import {motion} from 'framer-motion';
 
 /** Compact action with tactile press/hover feedback. */
-export function ForgeAction({children,kind='primary',className='',...props}:{children:ReactNode;kind?:'primary'|'secondary'|'quiet'|'danger';className?:string}&Omit<ButtonHTMLAttributes<HTMLButtonElement>,'style'>){
+export function ForgeAction({children,kind='primary',className='',...props}:{children:ReactNode;kind?:'primary'|'secondary'|'quiet'|'danger';className?:string}&Omit<HTMLMotionProps<'button'>,'children'|'className'>){
   return <motion.button className={`forge-action ${kind} ${className}`} whileHover={{y:-1}} whileTap={{scale:.985}} transition={{duration:.14,ease:'easeOut'}} {...props}>{children}</motion.button>;
 }
 
