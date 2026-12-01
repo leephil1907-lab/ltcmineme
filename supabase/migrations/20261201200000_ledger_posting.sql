@@ -5,6 +5,7 @@ create table if not exists public.ledger_transactions (
   event_type text not null check (event_type in ('deposit','payout','mining_reward','contract_purchase','fee','adjustment','reversal')),
   asset text not null default 'LTC',
   metadata jsonb not null default '{}'::jsonb,
+  request_fingerprint text not null,
   created_at timestamptz not null default now()
 );
 
@@ -42,7 +43,7 @@ create or replace function public.post_ledger_transaction(
 )
 returns uuid
 language plpgsql
-security definer
+security invoker
 set search_path = public, pg_temp
 as $$
 declare
@@ -52,6 +53,7 @@ declare
   v_debits numeric(30,12);
   v_credits numeric(30,12);
   v_account_count integer;
+  v_fingerprint text;
 begin
   if p_idempotency_key is null or length(trim(p_idempotency_key)) < 8 then
     raise exception 'A valid idempotency key is required.';
@@ -93,8 +95,10 @@ begin
     raise exception 'Every ledger account must exist and use the transaction asset.';
   end if;
 
-  insert into public.ledger_transactions(idempotency_key,event_type,asset,metadata)
-  values (p_idempotency_key,p_event_type,p_asset,coalesce(p_metadata,'{}'::jsonb))
+  v_fingerprint := encode(digest(jsonb_build_object('event_type',p_event_type,'asset',p_asset,'entries',p_entries,'metadata',coalesce(p_metadata,'{}'::jsonb))::text,'sha256'),'hex');
+
+  insert into public.ledger_transactions(idempotency_key,event_type,asset,metadata,request_fingerprint)
+  values (p_idempotency_key,p_event_type,p_asset,coalesce(p_metadata,'{}'::jsonb),v_fingerprint)
   on conflict (idempotency_key) do nothing;
 
   get diagnostics v_inserted = row_count;
@@ -105,9 +109,9 @@ begin
   if v_inserted = 0 then
     if not exists (
       select 1 from public.ledger_transactions
-       where id = v_transaction_id and event_type = p_event_type and asset = p_asset
+       where id = v_transaction_id and event_type = p_event_type and asset = p_asset and request_fingerprint = v_fingerprint
     ) then
-      raise exception 'Idempotency key was already used for a different transaction.';
+      raise exception 'Idempotency key was already used for a different transaction payload.';
     end if;
     return v_transaction_id;
   end if;
