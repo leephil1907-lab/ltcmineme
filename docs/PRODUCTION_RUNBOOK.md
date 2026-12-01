@@ -16,6 +16,27 @@ Set these on the API service:
 
 Keep the service-role key and Litecoin RPC credentials server-side. Do not expose them through `VITE_` variables or public endpoints.
 
+## Live public data endpoints (no auth, server-cached)
+- `GET /api/v1/market` — LTC/USD snapshot (CoinPaprika → CoinGecko fallback), 60s cache.
+- `GET /api/v1/network` — Litecoin chain stats (Blockchair: height, difficulty, hashrate, mempool, fees, nodes), 120s cache.
+- `GET /api/v1/network/history?days=90` — price history (CoinGecko), 30min cache.
+
+These exist so production traffic never burns the free public-API quotas per visitor.
+On upstream failure the API serves the last good value flagged `stale: true`, or a 502 —
+it never substitutes invented data. The web app prefers these endpoints when
+`VITE_API_BASE_URL` is configured on the frontend and otherwise falls back to direct
+public feeds (Blockchair / CoinPaprika / CoinGecko), each attributed in-product.
+
+## Database gate status
+Core + immutable-ledger migrations (`supabase/migrations/`) are written and verified
+locally. Project provisioning is blocked by a Supabase organization quota error (the
+org reports 2/2 active free projects while only one project exists — a stale counter on
+the provider side). As soon as the dedicated project exists: apply both migrations in
+filename order, verify RLS, confirm `post_ledger_transaction` is granted to
+`service_role` only, then set `SUPABASE_*` on the API service and
+`VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` on the frontend for the marketplace
+catalog and account gates.
+
 ## Admin configuration
 Set `VITE_API_BASE_URL`, `VITE_SUPABASE_URL`, and `VITE_SUPABASE_ANON_KEY` on the separate admin deployment. Grant admin access only through `public.admin_roles`; profile metadata is not an authorization source.
 

@@ -1,0 +1,10 @@
+# Dependencies
+node_modules/
+
+# Build output (Render/Vercel build these; never commit)
+dist/
+
+# Local caches & logs
+*.tsbuildinfo
+*.log
+.DS_Store

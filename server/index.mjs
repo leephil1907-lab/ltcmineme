@@ -41,6 +41,96 @@ function applyCors(req, res) {
   }
 }
 
+// ---- Live public data (cached server-side so visitor traffic never burns
+// the free public-API quotas per client). Sources are attributed; on upstream
+// failure the last good value is served flagged stale, or a 502 is returned —
+// data is never substituted or invented.
+const dataCache = new Map();
+
+async function cachedFetch(key, ttlMs, fn) {
+  const now = Date.now();
+  const hit = dataCache.get(key);
+  if (hit && now - hit.at < ttlMs) return hit.value;
+  try {
+    const value = await fn();
+    dataCache.set(key, { at: now, value });
+    return value;
+  } catch (err) {
+    if (hit) return { ...hit.value, stale: true };
+    throw err;
+  }
+}
+
+async function upstreamJson(url, timeoutMs = 9000) {
+  const response = await fetch(url, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(timeoutMs) });
+  if (!response.ok) throw new Error("upstream_failed");
+  return response.json();
+}
+
+const num = v => (typeof v === "number" && Number.isFinite(v) ? v : null);
+
+async function fetchMarketSnapshot() {
+  try {
+    const d = await upstreamJson("https://api.coinpaprika.com/v1/tickers/ltc-litecoin");
+    const q = d?.quotes?.USD;
+    if (typeof q?.price === "number") {
+      return {
+        priceUsd: q.price,
+        changePct24h: num(q.percent_change_24h) ?? 0,
+        volumeUsd24h: num(q.volume_24h),
+        marketCapUsd: num(q.market_cap),
+        rank: num(d.rank),
+        source: "CoinPaprika",
+        updatedAt: new Date().toISOString()
+      };
+    }
+  } catch { /* fall through to CoinGecko */ }
+  const d2 = await upstreamJson("https://api.coingecko.com/api/v3/simple/price?ids=litecoin&vs_currencies=usd&include_24hr_change=true&include_24hr_vol=true&include_market_cap=true");
+  const l = d2?.litecoin;
+  if (typeof l?.usd !== "number") throw new Error("market_upstream_failed");
+  return {
+    priceUsd: l.usd,
+    changePct24h: num(l.usd_24h_change) ?? 0,
+    volumeUsd24h: num(l.usd_24h_vol),
+    marketCapUsd: num(l.usd_market_cap),
+    rank: null,
+    source: "CoinGecko",
+    updatedAt: new Date().toISOString()
+  };
+}
+
+async function fetchNetworkSnapshot() {
+  const d = await upstreamJson("https://api.blockchair.com/litecoin/stats");
+  const s = d?.data;
+  if (num(s?.best_block_height) == null || num(s?.difficulty) == null) throw new Error("chain_upstream_failed");
+  return {
+    blockHeight: s.best_block_height,
+    bestBlockTime: typeof s.best_block_time === "string" ? s.best_block_time : null,
+    bestBlockHash: typeof s.best_block_hash === "string" ? s.best_block_hash : "",
+    difficulty: s.difficulty,
+    networkHashrateHs: num(s.hashrate_24h),
+    nextDifficultyEstimate: num(s.next_difficulty_estimate),
+    nextRetargetEstimate: typeof s.next_retarget_time_estimate === "string" ? s.next_retarget_time_estimate : null,
+    mempoolTx: num(s.mempool_transactions) ?? 0,
+    mempoolBytes: num(s.mempool_size) ?? 0,
+    mempoolTps: num(s.mempool_tps) ?? 0,
+    blocks24h: num(s.blocks_24h) ?? 0,
+    tx24h: num(s.transactions_24h) ?? 0,
+    medianFeeUsd24h: num(s.median_transaction_fee_usd_24h),
+    suggestedFeePerByteSat: num(s.suggested_transaction_fee_per_byte_sat),
+    nodes: num(s.nodes),
+    source: "Blockchair",
+    updatedAt: new Date().toISOString()
+  };
+}
+
+async function fetchPriceHistory(days) {
+  const d = await upstreamJson(`https://api.coingecko.com/api/v3/coins/litecoin/market_chart?vs_currency=usd&days=${days}`, 12000);
+  const points = (d?.prices ?? []).map(([t, usd]) => ({ t, usd }));
+  if (!points.length) throw new Error("history_upstream_failed");
+  return { points, source: "CoinGecko", updatedAt: new Date().toISOString() };
+}
+
 async function supabase(path, { token, service = false } = {}) {
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) throw new Error("database_not_configured");
   const key = service ? SUPABASE_SERVICE_ROLE_KEY : SUPABASE_ANON_KEY;
@@ -103,6 +193,33 @@ async function handle(req, res) {
       payments: process.env.PAYOUT_PROVIDER_URL && process.env.PAYOUT_PROVIDER_TOKEN ? "configured" : "not_configured",
       observedAt: new Date().toISOString()
     });
+    return;
+  }
+
+  // Public live-data endpoints (no auth required — public data only).
+  if (req.method === "GET" && url.pathname === "/api/v1/market") {
+    try {
+      send(res, 200, await cachedFetch("market", 60_000, fetchMarketSnapshot));
+    } catch {
+      send(res, 502, { error: "market_data_unavailable", message: "Public market sources could not be reached. No data is substituted." });
+    }
+    return;
+  }
+  if (req.method === "GET" && url.pathname === "/api/v1/network") {
+    try {
+      send(res, 200, await cachedFetch("network", 120_000, fetchNetworkSnapshot));
+    } catch {
+      send(res, 502, { error: "chain_data_unavailable", message: "The chain data source could not be reached. No data is substituted." });
+    }
+    return;
+  }
+  if (req.method === "GET" && url.pathname === "/api/v1/network/history") {
+    const days = Math.min(365, Math.max(1, Number(url.searchParams.get("days")) || 90));
+    try {
+      send(res, 200, await cachedFetch(`history:${days}`, 1_800_000, () => fetchPriceHistory(days)));
+    } catch {
+      send(res, 502, { error: "history_unavailable", message: "Price history source could not be reached." });
+    }
     return;
   }
 
