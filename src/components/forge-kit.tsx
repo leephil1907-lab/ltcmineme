@@ -1,4 +1,5 @@
-import type {ReactNode} from 'react';\nimport type {HTMLMotionProps} from 'framer-motion';
+import type {ReactNode} from 'react';
+import type {HTMLMotionProps} from 'framer-motion';
 import {motion} from 'framer-motion';
 
 /** Compact action with tactile press/hover feedback. */
