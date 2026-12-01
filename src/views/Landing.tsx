@@ -339,7 +339,7 @@ export default function Landing({ onLaunch }: { onLaunch: () => void }) {
             {FAQ.map(f => (
               <details className="faq-item" key={f.q}>
                 <summary>{f.q}</summary>
-                <div className="faq-a">{f.a}</div>
+                <div className="faq-body">{f.a}</div>
               </details>
             ))}
           </div>
