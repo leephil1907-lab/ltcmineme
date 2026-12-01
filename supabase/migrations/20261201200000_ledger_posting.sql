@@ -95,7 +95,7 @@ begin
     raise exception 'Every ledger account must exist and use the transaction asset.';
   end if;
 
-  v_fingerprint := encode(digest(jsonb_build_object('event_type',p_event_type,'asset',p_asset,'entries',p_entries,'metadata',coalesce(p_metadata,'{}'::jsonb))::text,'sha256'),'hex');
+  v_fingerprint := encode(extensions.digest(jsonb_build_object('event_type',p_event_type,'asset',p_asset,'entries',p_entries,'metadata',coalesce(p_metadata,'{}'::jsonb))::text,'sha256'),'hex');
 
   insert into public.ledger_transactions(idempotency_key,event_type,asset,metadata,request_fingerprint)
   values (p_idempotency_key,p_event_type,p_asset,coalesce(p_metadata,'{}'::jsonb),v_fingerprint)
