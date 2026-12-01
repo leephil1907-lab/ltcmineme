@@ -1,27 +1,25 @@
-# LTCMineMe
+# LTCMineMe — Advanced Mining Webapp
 
-A premium Litecoin mining platform concept. Current branch begins with a responsive public-facing visual foundation. No live mining, balances, market data, account, payment, or withdrawal functionality is represented as operational yet.
+React 18 + TypeScript + Vite app foundation with responsive app workspace, custom design tokens, Framer Motion transitions, reusable component patterns, calculator engine and clearly marked preview data.
 
-## Stack
-- React 18 + TypeScript + Vite
-- Lucide icons
-- Responsive custom CSS
-- Supabase (planned backend)
-- Render (planned deployment)
+## Implemented
+- Responsive sidebar navigation with collapse and mobile drawer
+- Workspace search / quick navigation
+- Overview, contracts, mining intelligence, wallet/ledger, transparency and settings views
+- Dark/light theme toggle
+- Page transitions and hover micro-interactions
+- Reward chart with period switching
+- Contract filtering
+- Adjustable mining scenario calculator
+- Preview-only deposit, withdrawal and marketplace modal flows
+- Shared engine types, calculator and demo records
+- Reduced-motion stylesheet
 
-## Run locally
-```bash
-npm install
-npm run dev
-npm run build
-```
+## Start
+Run `npm install`, `npm run dev`. Validate with `npm run typecheck` and `npm run build`.
 
-## Planned system
-- Public site, mining marketplace, transparent operations and network data
-- Authenticated account/dashboard, contracts, wallet ledger, transactions and notifications
-- Verified mining-pool / blockchain / market data integrations
-- Separate, server-authorized admin console
-- Contract accounting, reconciliation, security, audit trails and risk monitoring
+## Data integrity
+All dashboard balances, contracts and activity are sample UI data. No real mining pool, wallet, blockchain, market feed, payments, authentication, database or contract execution is connected. The calculator is simplified and is not a yield forecast.
 
-## Reference research
-The repositories supplied by the project owner are used for architectural and compatibility research only. Their code and licenses must be reviewed before reuse. Older pool software is not assumed production-ready. Integration requires maintained dependencies, tests, secure configuration and operational verification.
+## Planned production services
+Auth/RBAC, server ledger, contract lifecycle, pool monitoring, Litecoin chain verification, market/network providers, payout reconciliation, admin console, security/audit and monitoring.
