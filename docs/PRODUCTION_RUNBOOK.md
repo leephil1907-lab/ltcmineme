@@ -23,6 +23,8 @@ Set `VITE_API_BASE_URL`, `VITE_SUPABASE_URL`, and `VITE_SUPABASE_ANON_KEY` on th
 Apply migrations in order:
 1. `20261201170000_ltcmineme_core.sql`
 2. `20261201200000_ledger_posting.sql`
+3. `20261202210000_security_indexes.sql`
+4. `20261202220000_ledger_validation_fix.sql`
 
 The ledger posting function validates balanced debit/credit entries, enforces idempotency, and records immutable ledger entries. Financial writes must call it server-side using the service role. Reversals must be new transactions, not edits to posted entries.
 
