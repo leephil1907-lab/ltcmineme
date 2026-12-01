@@ -2,6 +2,12 @@
 
 React 18 + TypeScript + Vite app foundation with responsive app workspace, custom design tokens, Framer Motion transitions, reusable component patterns, calculator engine and clearly marked preview data.
 
+## Design reference workflow
+- Forge UI: app shell and consistent dashboard patterns.
+- Uiverse: tactile controls and subtle interaction styling.
+- Uilora: motion language and responsive component inspiration.
+- See `DESIGN.md` for the direction, accessibility, and data-integrity rules.
+
 ## Implemented
 - Responsive sidebar navigation with collapse and mobile drawer
 - Workspace search / quick navigation
