@@ -1,0 +1,2 @@
+import { AnimatePresence,motion } from 'framer-motion';import type { ReactNode } from 'react';import type { AppRoute } from '../engine/types';
+export function PageTransition({route,children}:{route:AppRoute;children:ReactNode}){return <AnimatePresence mode="wait" initial={false}><motion.div key={route} className="page-motion" initial={{opacity:0,y:8,filter:'blur(3px)'}} animate={{opacity:1,y:0,filter:'blur(0px)'}} exit={{opacity:0,y:-5,filter:'blur(2px)'}} transition={{duration:.22,ease:[.22,.8,.25,1]}}>{children}</motion.div></AnimatePresence>}
