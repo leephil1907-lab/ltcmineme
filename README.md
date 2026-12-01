@@ -23,3 +23,10 @@ All dashboard balances, contracts and activity are sample UI data. No real minin
 
 ## Planned production services
 Auth/RBAC, server ledger, contract lifecycle, pool monitoring, Litecoin chain verification, market/network providers, payout reconciliation, admin console, security/audit and monitoring.
+
+
+## Engine and adapter framework
+- Contract state transition rules and term validation.
+- Double-entry ledger transaction validation (production accounting must use decimal-safe/atomic units).
+- Provider contracts for mining pool, market/network data, Litecoin blockchain and payment processors.
+- Integration health registry and mining service facade; unconfigured adapters explicitly report unavailable.
