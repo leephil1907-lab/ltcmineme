@@ -1,0 +1,16 @@
+-- Guard for databases provisioned before the fingerprint hardening commits.
+--
+-- Fresh installs: 20261201200000 (as hardened) already creates
+-- public.ledger_transactions with request_fingerprint NOT NULL, so this
+-- migration is a no-op there.
+--
+-- Legacy installs: the original create-table-if-not-exists ran before the
+-- hardening and therefore has no request_fingerprint column — `create table
+-- if not exists` never adds columns to an existing table — so every
+-- post_ledger_transaction call would fail with "column request_fingerprint
+-- does not exist". Adding the column nullable restores posting.
+--
+-- Legacy rows keep NULL fingerprints, which makes an idempotent replay of a
+-- pre-fix transaction fail closed (rejected as a different payload) — the
+-- conservative direction for financial records.
+alter table public.ledger_transactions add column if not exists request_fingerprint text;

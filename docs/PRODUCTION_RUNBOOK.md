@@ -28,14 +28,15 @@ it never substitutes invented data. The web app prefers these endpoints when
 public feeds (Blockchair / CoinPaprika / CoinGecko), each attributed in-product.
 
 ## Database gate status
-Core + immutable-ledger migrations (`supabase/migrations/`) are written and verified
-locally. Project provisioning is blocked by a Supabase organization quota error (the
-org reports 2/2 active free projects while only one project exists — a stale counter on
-the provider side). As soon as the dedicated project exists: apply both migrations in
-filename order, verify RLS, confirm `post_ledger_transaction` is granted to
-`service_role` only, then set `SUPABASE_*` on the API service and
-`VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` on the frontend for the marketplace
-catalog and account gates.
+Core + immutable-ledger migrations (`supabase/migrations/`) are written, hardened
+(fingerprint idempotency, `security invoker` + pinned search_path, service-role-only
+grants) and verified locally in the sequence above. Project provisioning via the API
+was blocked by a Supabase organization quota error (the org reports 2/2 active free
+projects while only one is listed — a stale counter on the provider side). As soon as
+the dedicated project exists: apply every migration in filename order, verify RLS,
+confirm `post_ledger_transaction` is granted to `service_role` only, then set
+`SUPABASE_*` on the API service and `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` on
+the frontend for the marketplace catalog and account gates.
 
 ## Admin configuration
 Set `VITE_API_BASE_URL`, `VITE_SUPABASE_URL`, and `VITE_SUPABASE_ANON_KEY` on the separate admin deployment. Grant admin access only through `public.admin_roles`; profile metadata is not an authorization source.
@@ -46,6 +47,7 @@ Apply migrations in order:
 2. `20261201200000_ledger_posting.sql`
 3. `20261202210000_security_indexes.sql`
 4. `20261202220000_ledger_validation_fix.sql`
+5. `20261202230000_ledger_fingerprint_guard.sql` (no-op on fresh installs; repairs databases provisioned before the fingerprint hardening)
 
 The ledger posting function validates balanced debit/credit entries, enforces idempotency, and records immutable ledger entries. Financial writes must call it server-side using the service role. Reversals must be new transactions, not edits to posted entries.
 
