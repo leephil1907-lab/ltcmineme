@@ -1,4 +1,4 @@
-# LTCMineMe — Advanced Mining Webapp
+# SilverHash — Litecoin Mining Operations
 
 React 18 + TypeScript + Vite app foundation with responsive app workspace, custom design tokens, Framer Motion transitions, reusable component patterns, calculator engine and clearly marked preview data.
 
