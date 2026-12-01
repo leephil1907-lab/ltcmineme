@@ -4,6 +4,16 @@ services:
     runtime: static
     buildCommand: npm install && npm run build
     staticPublishPath: dist
+    # Vite inlines these into the bundle at build time. Set them in the
+    # Render dashboard (or the blueprint sync prompt), then trigger a
+    # redeploy after any change — editing them alone does not rebuild.
+    envVars:
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_ANON_KEY
+        sync: false
+      - key: VITE_API_BASE_URL
+        sync: false
     routes:
       - type: rewrite
         source: /*
@@ -26,6 +36,8 @@ services:
         sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
+      # Comma-separated allowed browser origins, e.g.:
+      # https://<frontend-service>.onrender.com,https://<admin-service>.onrender.com
       - key: CORS_ORIGINS
         sync: false
       - key: LTC_RPC_URL
