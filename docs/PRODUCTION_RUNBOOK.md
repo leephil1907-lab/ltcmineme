@@ -48,6 +48,7 @@ Apply migrations in order:
 3. `20261202210000_security_indexes.sql`
 4. `20261202220000_ledger_validation_fix.sql`
 5. `20261202230000_ledger_fingerprint_guard.sql` (no-op on fresh installs; repairs databases provisioned before the fingerprint hardening)
+6. `20261202240000_market_offers.sql` (operator-configured marketplace inventory; RLS: public reads published rows only, writes service-role only)
 
 The ledger posting function validates balanced debit/credit entries, enforces idempotency, and records immutable ledger entries. Financial writes must call it server-side using the service role. Reversals must be new transactions, not edits to posted entries.
 
