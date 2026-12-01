@@ -1,44 +1,48 @@
-# LTCMineMe production runbook
-
-## Current boundary
-The customer-facing Vite app remains a labelled preview until it is wired to authenticated API responses. Never interpret its existing example balances, contracts, hashrate, uptime or reward chart as live data. No mining revenue or payout should be advertised before independently verified Scrypt hashpower and a working settlement path exist.
+# SilverHash production runbook
 
 ## Services
-- Public web: existing Vite app, deployed from repository root to a static host.
-- Private API: `server/`, Node 20+, separate Render web service.
-- Private admin: `admin/`, separate static service/build and preferably a dedicated admin hostname. It is not part of the public app build or navigation.
-- Database: Supabase Postgres with the migration in `supabase/migrations/`.
+- Public app: repository root, Vite build to `dist/`.
+- API: `server/`, Node.js on Render.
+- Admin: `admin/`, separate deployment; never bundled into the public app.
+- Database: Supabase Postgres migrations in `supabase/migrations/`.
 
-## Required API environment
-- `SUPABASE_URL`
-- `SUPABASE_ANON_KEY`
-- `SUPABASE_SERVICE_ROLE_KEY` (server secret only; never a VITE_ variable)
-- `CORS_ORIGINS` (comma-separated exact public/admin origins)
-- `LTC_RPC_URL`, `LTC_RPC_USER`, `LTC_RPC_PASSWORD` (private network endpoint; never expose RPC to the internet)
-- `MINING_POOL_API_URL`, `MINING_POOL_API_TOKEN` (only after selecting and validating a real pool adapter)
-- `PAYOUT_PROVIDER_URL`, `PAYOUT_PROVIDER_TOKEN` (only after a provider and reconciliation workflow are approved)
+## API configuration
+Set these on the API service:
+- `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
+- `CORS_ORIGINS` with the exact public and admin origins
+- `LTC_RPC_URL`, `LTC_RPC_USER`, `LTC_RPC_PASSWORD`
+- `MINING_POOL_API_URL`, `MINING_POOL_API_TOKEN`
+- `PAYOUT_PROVIDER_URL`, `PAYOUT_PROVIDER_TOKEN`
 
-## Required admin build environment
-- `VITE_API_BASE_URL`
-- `VITE_SUPABASE_URL`
-- `VITE_SUPABASE_ANON_KEY`
+Keep the service-role key and Litecoin RPC credentials server-side. Do not expose them through `VITE_` variables or public endpoints.
 
-The admin UI authenticates through Supabase Auth and then asks the API to verify an active row in `public.admin_roles`. User-editable profile metadata is not used for authorization. The service-role key exists only in the API environment. Admin membership must be provisioned out-of-band by the project owner.
+## Admin configuration
+Set `VITE_API_BASE_URL`, `VITE_SUPABASE_URL`, and `VITE_SUPABASE_ANON_KEY` on the separate admin deployment. Grant admin access only through `public.admin_roles`; profile metadata is not an authorization source.
 
-## Database and ledger controls
-Apply the migration only after creating/selecting the LTCMineMe Supabase project and reviewing the quoted plan cost. All money uses `numeric(30,12)`; never use JavaScript floating-point arithmetic for balances or settlement. Financial events must be idempotent and double-entry balanced in a database transaction. Client roles have read-only access to their own records; all financial writes and admin membership changes are server-side. Add immutable ledger enforcement, reconciliation jobs, backups, retention and security-advisor review before accepting deposits.
+## Database
+Apply migrations in order:
+1. `20261201170000_ltcmineme_core.sql`
+2. `20261201200000_ledger_posting.sql`
 
-## Mining and chain integrations
-Litecoin Core RPC is called only server-side. Keep RPC on a private network, restrict credentials, and use a fully synchronized mainnet node before validating mainnet deposits or broadcasting payouts. The pool adapter is intentionally not hard-coded: choose a pool implementation, validate its API and share/reward semantics, then implement its adapter. A pool backend does not provide hashpower; cloud contracts require owned or leased Scrypt capacity and auditable allocation.
+The ledger posting function validates balanced debit/credit entries, enforces idempotency, and records immutable ledger entries. Financial writes must call it server-side using the service role. Reversals must be new transactions, not edits to posted entries.
 
-## Go-live gates
-1. Select and fund the Supabase project; apply migration; verify RLS with anon, authenticated, owner and admin test accounts.
-2. Provision separate API and admin Render services. Set exact CORS origins and secrets; do not use placeholder secrets.
-3. Connect a synchronized Litecoin Core node and validate address/transaction confirmation handling on testnet first.
-4. Select real pool infrastructure; test accepted/rejected shares, worker identity, reward attribution and pool outages.
-5. Implement atomic double-entry ledger posting, idempotency, payout approval, signing isolation, broadcast and confirmation reconciliation.
-6. Test authorization denial, cross-account access, rate limits, audit logs, backup restore and dependency/security scans.
-7. Only then remove preview labels and enable customer deposits/contracts.
+## API routes
+- `GET /healthz` — process health.
+- `GET /api/v1/status` — public provider/configuration status.
+- `GET /api/v1/me` — authenticated identity.
+- `GET /api/v1/overview` — authenticated, RLS-scoped account records.
+- `GET /api/admin/summary` — active admin role required.
+
+Deposit creation, contract purchases, reward posting, withdrawals and payout broadcasting remain disabled until their verified provider and approval workflows are implemented.
+
+## Go-live requirements
+1. Configure a dedicated Supabase project and apply both migrations.
+2. Test RLS with anonymous, ordinary-user and admin accounts.
+3. Connect and verify a synchronized Litecoin Core node, initially on testnet.
+4. Select real Scrypt mining infrastructure and verify worker/share/reward attribution.
+5. Implement deposit confirmation, contract lifecycle, payout approval, signing isolation and reconciliation.
+6. Test idempotency, ledger balance, authorization, cross-account isolation, backups and restore.
+7. Remove preview labels only after the mining and financial flows pass end-to-end tests.
 
 ## Verification
-Run `npm run typecheck`, `npm run build`, and `npm run check:server` from the repository root. Run the admin build from `admin/`. Run `npm run check` from `server/`. A passing frontend build does not prove provider connectivity or real mining.
+Run `npm run typecheck`, `npm run build`, `npm run check:server`, and `npm run build:admin`. Successful builds do not prove external provider connectivity or live mining.
