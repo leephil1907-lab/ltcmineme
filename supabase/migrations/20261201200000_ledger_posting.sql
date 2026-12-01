@@ -56,13 +56,13 @@ begin
   if p_idempotency_key is null or length(trim(p_idempotency_key)) < 8 then
     raise exception 'A valid idempotency key is required.';
   end if;
-  if p_event_type not in ('deposit','payout','mining_reward','contract_purchase','fee','adjustment','reversal') then
+  if p_event_type is null or p_event_type not in ('deposit','payout','mining_reward','contract_purchase','fee','adjustment','reversal') then
     raise exception 'Unsupported ledger event type.';
   end if;
   if p_asset is null or length(trim(p_asset)) = 0 then
     raise exception 'Asset is required.';
   end if;
-  if jsonb_typeof(p_entries) <> 'array' or jsonb_array_length(p_entries) < 2 then
+  if p_entries is null or jsonb_typeof(p_entries) <> 'array' or jsonb_array_length(p_entries) < 2 then
     raise exception 'At least two ledger entries are required.';
   end if;
 
