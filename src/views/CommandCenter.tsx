@@ -78,11 +78,11 @@ export default function CommandCenter() {
         <Panel title="Reward ledger" sub="Double-entry, tamper-evident, idempotent">
           <EmptyState
             title="No ledger entries"
-            desc="The ledger schema (balanced-entry postings with immutability triggers) is written and migration-tested. It activates with the database gate. Until then the balance is exactly what it is: zero entries."
+            desc="The immutable double-entry ledger is applied to the production database and verified: balanced postings only, idempotent retries, tamper-evident immutability triggers. The balance is exactly what it is: zero entries — no rewards have posted because no mining pool is connected."
           />
           <div className="row mt-16" style={{ gap: 8 }}>
-            <Badge tone="info">schema ready</Badge>
-            <Badge tone="warn">database pending</Badge>
+            <Badge tone="good">ledger live</Badge>
+            <Badge tone="warn">no pool connected</Badge>
             <span className="muted" style={{ fontSize: 11.5 }}><BellOff size={12} style={{ verticalAlign: -2 }} /> no simulated activity</span>
           </div>
         </Panel>

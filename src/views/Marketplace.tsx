@@ -66,9 +66,9 @@ export default function Marketplace() {
             desc={
               <>
                 This deployment has no platform database configured, so no plans can exist — and none are shown.
-                When the database gate clears and operations connect, published inventory will appear here with
-                real pricing, real equipment details, real availability counts and a side-by-side comparison
-                engine. Until then the honest listing is: <b>zero contracts available</b>.
+                The database is live on configured deployments: published inventory appears here the moment
+                operators add real plans — with real pricing, real equipment details, real availability counts
+                and a side-by-side comparison engine. Until then the honest listing is: <b>zero contracts available</b>.
               </>
             }
           />

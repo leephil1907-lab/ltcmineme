@@ -51,7 +51,7 @@ export default function AlertsView() {
           </div>
           <div className="row mt-16" style={{ gap: 8 }}>
             <Info size={14} className="muted" />
-            <span className="muted" style={{ fontSize: 11.8 }}>Rule storage activates with accounts · catalog above is versioned policy</span>
+            <span className="muted" style={{ fontSize: 11.8 }}>Rule storage is not connected yet — the catalog above is versioned policy. Saved rules arrive with the alert-delivery provider.</span>
           </div>
         </Panel>
       </div>

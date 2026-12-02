@@ -6,11 +6,11 @@ export default function Wallet() {
     <div className="stack">
       <div className="row wrap" style={{ justifyContent: 'space-between' }}>
         <p className="section-desc" style={{ margin: 0, maxWidth: '76ch' }}>
-          A wallet this platform would show you is only as real as its ledger. There is no ledger connection yet,
-          so the balances below are the honest ones: <b>zero entries, zero funds</b> — and no action button that
-          pretends otherwise.
+          A wallet this platform would show you is only as real as its ledger. The immutable ledger is live on the
+          production database, but no rewards have posted — no mining pool is connected. So the balances below are
+          the honest ones: <b>zero entries, zero funds</b> — and no action button that pretends otherwise.
         </p>
-        <Badge tone="warn">activates with accounts</Badge>
+        <Badge tone="warn">no ledger activity</Badge>
       </div>
 
       <div className="grid-4">

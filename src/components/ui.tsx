@@ -102,8 +102,8 @@ export function KeyValue({ k, v }: { k: ReactNode; v: ReactNode }) {
   return <div className="kv-row"><span className="kv-key">{k}</span><span className="kv-val">{v}</span></div>;
 }
 
-/** Standing label used wherever preview data is rendered. */
-export function PreviewTag({ children = 'Illustrative data' }: { children?: ReactNode }) {
+/** Integrity label distinguishing modelled projections from actual payouts. */
+export function PreviewTag({ children = 'Model estimate' }: { children?: ReactNode }) {
   return <span className="preview-tag"><i aria-hidden="true" />{children}</span>;
 }
 

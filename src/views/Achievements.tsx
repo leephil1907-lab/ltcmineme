@@ -3,9 +3,9 @@ import { Badge, KeyValue, Panel } from '../components/ui';
 import { ACHIEVEMENT_RULES, DISCLOSURES, LOYALTY_TIERS, tierProgress } from '../engine';
 
 export default function Achievements() {
-  // Progress is computed from measured allocation. No account exists yet, so
-  // the measured total is genuinely zero — the same code path will read real
-  // contract data once accounts are provisioned.
+  // Progress is computed from measured allocation. No contracts are held yet,
+  // so the measured total is genuinely zero — the same code path will read
+  // real contract data once inventory and purchases exist.
   const measuredHashrateGH = 0;
   const { tier, next, pct } = tierProgress(measuredHashrateGH);
 

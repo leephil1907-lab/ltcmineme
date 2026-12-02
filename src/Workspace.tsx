@@ -2,8 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Award, Bell, Blocks, ChevronLeft, ChevronRight, Gauge, Globe2, LineChart,
-  Menu, PieChart, Radio, Search, Settings, ShieldCheck, Store, Beaker, Wallet, X,
+  LogOut, Menu, PieChart, Radio, Search, Settings, ShieldCheck, Store, Beaker, Wallet, X,
 } from 'lucide-react';
+import type { User } from '@supabase/supabase-js';
 import type { AppRoute } from './engine/types';
 import { PageTransition } from './components/Transition';
 import Landing from './views/Landing';
@@ -65,11 +66,15 @@ function viewFor(route: AppRoute) {
   }
 }
 
-export default function Workspace({ route, onRoute, onSite }: { route: AppRoute; onRoute: (r: AppRoute) => void; onSite: () => void }) {
+export default function Workspace({ route, onRoute, onSite, user, notice, onNoticeDismiss, onSignOut }: {
+  route: AppRoute; onRoute: (r: AppRoute) => void; onSite: () => void;
+  user: User | null; notice: string | null; onNoticeDismiss: () => void; onSignOut: () => void;
+}) {
   const [collapsed, setCollapsed] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [palette, setPalette] = useState(false);
   const [notif, setNotif] = useState(false);
+  const [acct, setAcct] = useState(false);
   const [q, setQ] = useState('');
   const paletteInput = useRef<HTMLInputElement | null>(null);
 
@@ -81,14 +86,14 @@ export default function Workspace({ route, onRoute, onSite }: { route: AppRoute;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette(v => !v); }
-      if (e.key === 'Escape') { setPalette(false); setNotif(false); setDrawer(false); }
+      if (e.key === 'Escape') { setPalette(false); setNotif(false); setDrawer(false); setAcct(false); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
   useEffect(() => { if (palette) setTimeout(() => paletteInput.current?.focus(), 40); }, [palette]);
-  useEffect(() => { setDrawer(false); setNotif(false); }, [route]);
+  useEffect(() => { setDrawer(false); setNotif(false); setAcct(false); }, [route]);
 
   const crumb = NAV.find(g => g.items.some(i => i.id === route))?.group ?? 'Operations';
   // Contract badge counter: measured from real contracts once accounts exist.
@@ -137,7 +142,7 @@ export default function Workspace({ route, onRoute, onSite }: { route: AppRoute;
           {!collapsed && (
             <div className="integration-card">
               <b><span className="led" /> Integrations offline</b>
-              <small>Pool, chain and payout adapters are not connected. Every figure in this console is illustrative preview data.</small>
+              <small>Pool, chain and payout adapters are not connected. Everything shown comes from live public feeds and your real account records — nothing is simulated.</small>
             </div>
           )}
           <button className="nav-item" onClick={onSite}><Globe2 size={16} />{!collapsed && <span className="nav-label">Public site</span>}</button>
@@ -161,14 +166,45 @@ export default function Workspace({ route, onRoute, onSite }: { route: AppRoute;
                 <motion.div className="notif-panel glass" initial={{ opacity: 0, y: 8, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6, scale: 0.98 }} transition={{ duration: 0.16 }}>
                   <header>Activity</header>
                   <div className="notif-item">
-                    <div className="grow"><b>No activity</b><p>Alert delivery activates with accounts and connected providers. Live data feeds are checked continuously — any feed issue surfaces in Settings with its real status.</p></div>
+                    <div className="grow"><b>No activity</b><p>Alert delivery requires connected providers (email/Telegram) — nothing fires until delivery is real. The rule catalog is published in the Alerts view, and live data feeds are checked continuously; any feed issue surfaces in Settings with its real status.</p></div>
                   </div>
                 </motion.div>
               )}
             </AnimatePresence>
           </div>
-          <span className="avatar" title="No account — sign-in activates with platform deployment">–</span>
+          <div className="notif-wrap">
+            <button className="avatar avatar-btn" onClick={() => setAcct(v => !v)}
+              title={user?.email ?? 'Signed-out session'} aria-label="Account menu">
+              {(user?.email?.[0] ?? '–').toUpperCase()}
+            </button>
+            <AnimatePresence>
+              {acct && (
+                <motion.div className="acct-panel glass" initial={{ opacity: 0, y: 8, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6, scale: 0.98 }} transition={{ duration: 0.16 }}>
+                  <div className="acct-head">
+                    <b>{user?.email ?? 'Signed out'}</b>
+                    <span className={`badge ${user?.email_confirmed_at ? 'good' : 'warn'}`}>
+                      {user?.email_confirmed_at ? 'Email confirmed' : 'Email not confirmed'}
+                    </span>
+                  </div>
+                  <button className="nav-item" onClick={() => { setAcct(false); onRoute('settings'); }}>
+                    <Settings size={15} /><span className="nav-label">Account settings</span>
+                  </button>
+                  <button className="nav-item" onClick={onSignOut}>
+                    <LogOut size={15} /><span className="nav-label">Sign out</span>
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
         </header>
+
+        {notice && (
+          <div className="auth-banner" role="status">
+            <ShieldCheck size={15} />
+            <span className="grow">{notice}</span>
+            <button type="button" onClick={onNoticeDismiss} aria-label="Dismiss">Dismiss</button>
+          </div>
+        )}
 
         <main className="page">
           <PageTransition routeKey={route}>{viewFor(route)}</PageTransition>

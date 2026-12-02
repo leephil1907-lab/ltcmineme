@@ -56,9 +56,10 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
   {
     q: 'How are funds protected?',
     a: (<>
-      When accounts go live: withdrawals are subject to a published security delay, address whitelisting and
-      two-factor authentication; every movement is recorded in an immutable double-entry ledger with tamper-evident
-      triggers. The ledger schema is already written and migration-tested — it activates with the database gate.
+      Every movement of value is recorded in an immutable double-entry ledger with tamper-evident triggers — the
+      ledger is applied to the production database and verified: balanced postings only, idempotent retries,
+      impossible to mutate after posting, and anonymous keys cannot write. When withdrawals go live they will be
+      subject to a published security delay and address whitelisting. No funds actions exist today.
     </>),
   },
 ];
@@ -102,6 +103,7 @@ export default function Landing({ onLaunch }: { onLaunch: () => void }) {
           </a>
           <div className="site-nav-links">
             {NAV_LINKS.map(l => <a key={l.href} href={l.href}>{l.label}</a>)}
+            <a href="#/login">Sign in</a>
           </div>
           <Button variant="secondary" className="sm" onClick={onLaunch}>
             Open console <ArrowRight size={14} />
@@ -282,7 +284,7 @@ export default function Landing({ onLaunch }: { onLaunch: () => void }) {
               <div className="panel-head"><span className="panel-title">Activates with deployment</span><Badge tone="warn">pending</Badge></div>
               <div className="panel-body stack">
                 {[
-                  { icon: <Database size={15} />, name: 'Accounts & database', detail: 'Supabase project with the core schema and immutable double-entry ledger migrations (written and tested locally; blocked on a project-quota issue being resolved).' },
+                  { icon: <Database size={15} />, name: 'Accounts & database', detail: 'Live: the production database runs the core schema, the immutable double-entry ledger, email/password accounts with confirmation and recovery, and the marketplace inventory table.' },
                   { icon: <Server size={15} />, name: 'Mining pool integration', detail: 'Pool API credentials and worker-level hashrate/reward streaming. No pool is connected — no pool figures are shown.' },
                   { icon: <Activity size={15} />, name: 'Synchronized chain node', detail: 'Self-hosted Litecoin Core RPC for address validation and transaction verification beyond public explorers.' },
                   { icon: <CreditCard size={15} />, name: 'Payments & withdrawals', detail: 'Payout provider, reconciliation and withdrawal processing. Not configured — no payment actions are offered.' },
@@ -352,7 +354,7 @@ export default function Landing({ onLaunch }: { onLaunch: () => void }) {
           <h2 className="section-title" style={{ margin: '0 0 10px' }}>See the network as it is</h2>
           <p className="section-desc" style={{ margin: '0 auto 22px', maxWidth: '58ch' }}>
             The console is open: live chain and market data, the intelligence engine and the full transparency
-            center. Accounts and mining services activate with platform deployment.
+            center. Create an account to personalise it; mining services go live when verified providers connect.
           </p>
           <Button onClick={onLaunch}>Open the console <ArrowRight size={15} /></Button>
         </div>
@@ -389,9 +391,10 @@ export default function Landing({ onLaunch }: { onLaunch: () => void }) {
             <b>Risk disclosure.</b> {DISCLOSURES.estimates} Cryptocurrency mining involves substantial risk of loss;
             returns depend on network conditions, energy costs and equipment performance that no operator controls.
             Live network and market figures are provided by third-party public sources (Blockchair, CoinPaprika,
-            CoinGecko) and may be delayed or inaccurate. Nothing on this site is investment advice. Mining services,
-            accounts and payouts activate only upon successful deployment of the platform integrations described
-            above; until then no customer funds are accepted and no customer data is collected.
+            CoinGecko) and may be delayed or inaccurate. Nothing on this site is investment advice. Mining services
+            and payouts activate only upon successful deployment of the verified platform integrations described
+            above; until then no customer funds are accepted. Accounts store only your email address, display name
+            and a password hash managed by the authentication provider.
           </div>
           <div className="row" style={{ justifyContent: 'space-between', marginTop: 18 }}>
             <span className="muted" style={{ fontSize: 11.5 }}>© {new Date().getFullYear()} SilverHash. All rights reserved.</span>

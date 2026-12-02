@@ -46,7 +46,7 @@ it never substitutes invented data. The web app prefers these endpoints when
 public feeds (Blockchair / CoinPaprika / CoinGecko), each attributed in-product.
 
 ## Database gate status
-All six migrations in `supabase/migrations/` are applied to the dedicated
+All seven migrations in `supabase/migrations/` are applied to the dedicated
 SilverHash Supabase project (eu-central-1) and verified against the live database:
 all 11 core tables plus `market_offers` run with RLS enabled; `post_ledger_transaction`
 is EXECUTE-granted to `service_role` only (anon and authenticated are denied at the
@@ -67,6 +67,41 @@ insert real plan inventory (hashrate, price, duration, slots) with the service r
 until then the marketplace honestly reports empty inventory. Set `SUPABASE_*` on the
 API service when it is deployed.
 
+## Authentication & email links
+Email + password accounts run on Supabase Auth (email confirmation required —
+`mailer_autoconfirm: false`). The web app ships sign-in, sign-up, forgot-password
+and reset screens (`#/login`, `#/signup`, `#/forgot`, `#/reset`); the console at
+`#/app/*` is gated behind a real session.
+
+Server-side configuration, verified empirically on 2026-12-02:
+- **Site URL** is the production origin (`https://ltcmineme.vercel.app`). It was
+  `http://localhost:3000` before — that is what would have sent every confirmation
+  link to localhost. Update it again when the permanent domain is decided.
+- **Redirect allow-list** (stored comma-separated):
+  `https://ltcmineme.vercel.app/**,https://*.onrender.com/**,http://localhost:3000/**,http://localhost:5173/**`
+  The Management API strips newline separators (they concatenate entries and break
+  matching), and bare `https://host` entries (no `/**`) poison the whole list —
+  keep the `/**` pattern form only.
+- **Frontend redirect value** is `window.location.origin + '/'` (trailing slash):
+  `/**` patterns match `https://host/` but not the bare origin.
+- **Verified by following real generated links**: the signup confirmation link
+  redirects to the production URL with `#access_token=…&type=signup` (never
+  localhost); a disallowed redirect (`evil.example.com`) falls back to the Site
+  URL; allowed `*.onrender.com` wildcards are honoured. Test users were deleted
+  after each probe — zero residue.
+- **Signup provisioning**: the `on_auth_user_created` trigger creates the
+  `profiles` row automatically (security definer, pinned search_path); verified
+  by creating a user through the admin API and observing the row, then deleting
+  the user (cascade removed the profile).
+
+⚠️ **Mail deliverability gate**: the project uses Supabase's built-in email
+service with `rate_limit_email_sent: 2` — roughly two auth emails per hour.
+That is a development ceiling, not a production one: real users signing up
+would stop receiving confirmation mail after the second person. Configure
+custom SMTP (Resend, Brevo, SendGrid, Postmark…) in Authentication → Emails
+before onboarding users; the app's error messaging already surfaces provider
+rate limits honestly.
+
 ## Admin configuration
 Set `VITE_API_BASE_URL`, `VITE_SUPABASE_URL`, and `VITE_SUPABASE_ANON_KEY` on the separate admin deployment. Grant admin access only through `public.admin_roles`; profile metadata is not an authorization source.
 
@@ -78,6 +113,7 @@ Apply migrations in order:
 4. `20261202220000_ledger_validation_fix.sql`
 5. `20261202230000_ledger_fingerprint_guard.sql` (no-op on fresh installs; repairs databases provisioned before the fingerprint hardening)
 6. `20261202240000_market_offers.sql` (operator-configured marketplace inventory; RLS: public reads published rows only, writes service-role only)
+7. `20261203000000_auth_signup_profile.sql` (signup provisioning trigger: every `auth.users` insert creates the matching `profiles` row; adds `profiles_insert_self` policy)
 
 The ledger posting function validates balanced debit/credit entries, enforces idempotency, and records immutable ledger entries. Financial writes must call it server-side using the service role. Reversals must be new transactions, not edits to posted entries.
 
@@ -92,7 +128,7 @@ Deposit creation, contract purchases, reward posting, withdrawals and payout bro
 
 ## Go-live requirements
 1. ~~Configure a dedicated Supabase project and apply the migrations.~~ Done for the
-   production SilverHash project — all six migrations applied and verified; apply the
+   production SilverHash project — all seven migrations applied and verified; apply the
    same sequence to any new environment.
 2. Test RLS with anonymous, ordinary-user and admin accounts.
 3. Connect and verify a synchronized Litecoin Core node, initially on testnet.

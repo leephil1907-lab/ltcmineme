@@ -6,10 +6,10 @@ export default function Portfolio() {
     <div className="stack">
       <div className="row wrap" style={{ justifyContent: 'space-between' }}>
         <p className="section-desc" style={{ margin: 0, maxWidth: '76ch' }}>
-          The portfolio manager aggregates <b>your real contracts</b> from the ledger. No account exists yet, so
-          the true figures are below — zeros, not samples.
+          The portfolio manager aggregates <b>your real contracts</b> from the ledger. No contracts have been
+          purchased yet, so the true figures are below — zeros, not samples.
         </p>
-        <Badge tone="warn">activates with accounts</Badge>
+        <Badge tone="warn">no contracts held</Badge>
       </div>
 
       <div className="grid-4">
@@ -38,8 +38,8 @@ export default function Portfolio() {
       <Panel title="What activates this page" sub="The dependency chain, in order">
         <div className="rule-row" style={{ borderTop: 0 }}>
           <span className="led" />
-          <div className="rule-body"><b>1 · Database gate</b><p>Supabase project with core schema + immutable ledger. Migrations are written; provisioning is blocked on a platform quota issue being resolved.</p></div>
-          <Badge tone="bad">blocked</Badge>
+          <div className="rule-body"><b>1 · Database gate</b><p>Production database with core schema + immutable ledger. All migrations applied and verified; row-level security enforced and posting behavior smoke-tested.</p></div>
+          <Badge tone="good">applied</Badge>
         </div>
         <div className="rule-row">
           <span className="led" />
