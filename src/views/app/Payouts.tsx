@@ -153,10 +153,10 @@ export default function Payouts({ onTab }: { onTab: (t: 'plans' | 'dashboard' | 
             ? (withdrawals.error ?? 'Withdrawals are not enabled on this deployment yet.')
             : !summary
               ? 'Reading your allowance…'
-              : summary.dailyLtc <= 0
-                ? "This plan's daily limit is not published yet. Contact support before requesting a withdrawal."
-                : available <= 0
-                  ? 'Your balance is 0 — add funds first.'
+              : available <= 0
+                ? 'Your balance is 0 — add funds first.'
+                : summary.dailyLtc <= 0
+                  ? "This plan's daily limit is not published yet. Contact support before requesting a withdrawal."
                   : remainingToday <= 0
                     ? "Today's withdrawal allowance has been used. Try again tomorrow."
                     : `Up to ${summary.dailyLtc} LTC a day${summary.planName ? ` on ${summary.planName}` : ''}. A bigger plan raises the allowance.`}
