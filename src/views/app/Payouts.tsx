@@ -154,8 +154,12 @@ export default function Payouts({ onTab }: { onTab: (t: 'plans' | 'dashboard' | 
             : !summary
               ? 'Reading your allowance…'
               : summary.dailyLtc <= 0
-                ? 'Withdrawals unlock with a mining plan. Activate one and your daily allowance appears here.'
-                : `Up to ${summary.dailyLtc} LTC a day${summary.planName ? ` on ${summary.planName}` : ''}. A bigger plan raises the allowance.`}
+                ? "This plan's daily limit is not published yet. Contact support before requesting a withdrawal."
+                : available <= 0
+                  ? 'Your balance is 0 — add funds first.'
+                  : remainingToday <= 0
+                    ? "Today's withdrawal allowance has been used. Try again tomorrow."
+                    : `Up to ${summary.dailyLtc} LTC a day${summary.planName ? ` on ${summary.planName}` : ''}. A bigger plan raises the allowance.`}
         </div>
       </div>
 
@@ -176,7 +180,7 @@ export default function Payouts({ onTab }: { onTab: (t: 'plans' | 'dashboard' | 
       )}
 
       <div className="cn-tiles" style={{ marginTop: 0 }}>
-        <div className="cn-tile"><span>Pending</span><b>{LTC(waiting)}</b></div>
+        <div className="cn-tile"><span>Withdrawing</span><b>{LTC(waiting)}</b></div>
         <div className="cn-tile"><span>Paid out</span><b className={paid > 0 ? 'good' : undefined}>{LTC(paid)}</b></div>
         <div className="cn-tile"><span>Deposits</span><b>{acct.deposits.length}</b></div>
       </div>
@@ -264,7 +268,7 @@ export default function Payouts({ onTab }: { onTab: (t: 'plans' | 'dashboard' | 
               />
             </div>
             <div className="cn-note">
-              Starts with ltc1, L, M or 3. Double-check it — a Litecoin payment cannot be reversed.
+              Starts with ltc1, L, M or 3. Double-check it — a Litecoin payment cannot be reversed. Network fee is covered by SilverHash.
             </div>
 
             <div className="cn-duo">
@@ -287,7 +291,7 @@ export default function Payouts({ onTab }: { onTab: (t: 'plans' | 'dashboard' | 
               {busy ? 'Sending…' : 'Confirm withdrawal'}
             </button>
             <div className="cn-note">
-              The amount leaves your balance as soon as you confirm.
+              The amount is locked when you confirm. The network fee is covered by SilverHash; no fee is deducted from this amount.
               {summary && !summary.nodeConfigured ? ' The Litecoin node is offline, so the request is held for the operator to send.' : ''}
             </div>
           </div>
