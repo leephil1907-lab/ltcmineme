@@ -109,16 +109,16 @@ export default function StrategyLab() {
       <div className="stack">
         {!results ? (
           <Panel title="Compare your options" sub="Withdraw · Compound · Expand · Extend · Diversify"
-            action={<Badge tone="warn">awaiting inputs</Badge>}>
+            action={<Badge tone="warn">Add your details</Badge>}>
             <EmptyState
               title="Add your mining details to compare different approaches"
-              desc="Set your hashrate (and cost/uptime if you hold contracts). Price and difficulty load from the live feeds. The lab then projects five reward-handling strategies side by side under identical market assumptions — the only difference between them is what you do with the rewards."
+              desc="Enter your mining power, expected uptime and costs. Current Litecoin price and network difficulty load automatically. Compare five ways of handling potential rewards using the same market assumptions."
             />
           </Panel>
         ) : (
           <>
             <Panel title={selected ? `${selected.label} — projection` : 'Projection'} sub={selected?.description}
-              action={<Badge tone="info">planning model</Badge>}>
+              action={<Badge tone="info">Estimate only</Badge>}>
               {selected && (
                 <AreaChart data={selected.series} labels={selected.series.map((_, i) => `Day ${i + 1}`)}
                   height={230} valueFormat={v => formatUsd(v)} />
