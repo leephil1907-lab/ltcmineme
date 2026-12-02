@@ -6,56 +6,53 @@ export default function Wallet() {
     <div className="stack">
       <div className="row wrap" style={{ justifyContent: 'space-between' }}>
         <p className="section-desc" style={{ margin: 0, maxWidth: '76ch' }}>
-          A wallet this platform would show you is only as real as its ledger. The immutable ledger is live on the
-          production database, but no rewards have posted — no mining pool is connected. So the balances below are
-          the honest ones: <b>zero entries, zero funds</b> — and no action button that pretends otherwise.
+          Your Litecoin wallet will show available funds, pending rewards and completed transactions here. No wallet balance or mining reward has been recorded on this account yet.
         </p>
-        <Badge tone="warn">no ledger activity</Badge>
+        <Badge tone="warn">No transactions yet</Badge>
       </div>
 
       <div className="grid-4">
         <div className="stat-card"><div className="stat-top"><span className="stat-label">Available</span><Lock size={14} className="muted" /></div>
-          <strong className="stat-value num">0 LTC</strong><div className="stat-bottom"><span className="stat-detail">no wallet provisioned</span></div></div>
+          <strong className="stat-value num">0 LTC</strong><div className="stat-bottom"><span className="stat-detail">Wallet not active</span></div></div>
         <div className="stat-card"><div className="stat-top"><span className="stat-label">Pending</span></div>
-          <strong className="stat-value num">0 LTC</strong><div className="stat-bottom"><span className="stat-detail">awaiting confirmations</span></div></div>
+          <strong className="stat-value num">0 LTC</strong><div className="stat-bottom"><span className="stat-detail">Nothing pending</span></div></div>
         <div className="stat-card"><div className="stat-top"><span className="stat-label">Locked (security delay)</span></div>
-          <strong className="stat-value num">0 LTC</strong><div className="stat-bottom"><span className="stat-detail">24h published policy</span></div></div>
+          <strong className="stat-value num">0 LTC</strong><div className="stat-bottom"><span className="stat-detail">Security hold</span></div></div>
         <div className="stat-card"><div className="stat-top"><span className="stat-label">Lifetime rewards</span></div>
-          <strong className="stat-value num">0 LTC</strong><div className="stat-bottom"><span className="stat-detail">ledger-backed only</span></div></div>
+          <strong className="stat-value num">0 LTC</strong><div className="stat-bottom"><span className="stat-detail">Confirmed rewards only</span></div></div>
       </div>
 
-      <Panel title="Transaction history" sub="Deposits, reward credits, withdrawals — every line double-entry recorded"
+      <Panel title="Transaction history" sub="Your deposits, mining rewards and withdrawals will be listed here."
         action={<FileText size={15} className="muted" />}>
         <EmptyState
           title="No transactions"
-          desc="When the wallet goes live, every movement posts through the immutable ledger: deposit confirmations counted against the required depth, reward credits tied to pool distribution events, and withdrawals tracked from request to chain confirmation. Statements export as CSV (and PDF when the reporting service connects) — the export tooling exists; there is simply nothing true to export yet."
+          desc="Your transaction history is empty. Once wallet services are enabled, confirmed deposits, rewards and withdrawals will appear here."
         />
       </Panel>
 
       <div className="grid-2">
-        <Panel title="Security policy" sub="Published now, enforced from day one" action={<ShieldCheck size={15} className="muted" />}>
+        <Panel title="Wallet security" sub="How your funds and withdrawal requests will be protected" action={<ShieldCheck size={15} className="muted" />}>
           <div className="rule-row" style={{ borderTop: 0 }}>
             <Clock size={15} className="accent" />
-            <div className="rule-body"><b>24-hour withdrawal security delay</b><p>Any withdrawal to a new address is held for 24 hours and can be cancelled by you during the window.</p></div>
+            <div className="rule-body"><b>24-hour withdrawal hold</b><p>Withdrawals to a newly added address will be held for 24 hours. You can cancel a request during this period.</p></div>
           </div>
           <div className="rule-row">
             <Lock size={15} className="accent" />
-            <div className="rule-body"><b>Address whitelisting</b><p>Withdrawals go only to addresses you added and verified through a challenge-response flow.</p></div>
+            <div className="rule-body"><b>Approved withdrawal addresses</b><p>Withdrawals will only be sent to addresses you have added and verified.</p></div>
           </div>
           <div className="rule-row">
             <ShieldCheck size={15} className="accent" />
-            <div className="rule-body"><b>Immutable audit trail</b><p>Ledger tables carry before-update/delete triggers that reject mutation; corrections post as balanced reversing entries.</p></div>
+            <div className="rule-body"><b>Protected transaction history</b><p>Transaction records are protected so account history cannot be silently changed.</p></div>
           </div>
         </Panel>
-        <Panel title="Current state" sub="Measured facts about this deployment">
-          <KeyValue k="Wallet accounts provisioned" v={<span className="num">0</span>} />
-          <KeyValue k="Ledger entries" v={<span className="num">0</span>} />
+        <Panel title="Wallet availability" sub="Current account setup">
+          <KeyValue k="Wallet accounts" v={<span className="num">0</span>} />
+          <KeyValue k="Recorded transactions" v={<span className="num">0</span>} />
           <KeyValue k="Saved addresses" v={<span className="num">0</span>} />
-          <KeyValue k="Payment provider" v={<Badge tone="bad">not connected</Badge>} />
-          <KeyValue k="Database (ledger host)" v={<Badge tone="warn">provisioning blocked</Badge>} />
+          <KeyValue k="Payments" v={<Badge tone="bad">Not available yet</Badge>} />
+          <KeyValue k="Wallet service" v={<Badge tone="warn">Not available yet</Badge>} />
           <div className="methodology mt-16" style={{ fontSize: 11.8 }}>
-            No deposits are accepted anywhere on this platform right now. If any page or message ever asks you to
-            send funds to SilverHash before the status page shows the payment provider as connected, it is not us.
+            Deposits and withdrawals are not available yet. Do not send Litecoin to an address claiming to belong to SilverHash.
           </div>
         </Panel>
       </div>

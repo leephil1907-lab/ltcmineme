@@ -36,8 +36,7 @@ export default function Observatory() {
     <div className="stack">
       <div className="row wrap" style={{ justifyContent: 'space-between' }}>
         <p className="section-desc" style={{ margin: 0, maxWidth: '76ch' }}>
-          The Litecoin network as it is — not as anyone would like it to look. Every figure below is fetched live
-          from public sources, timestamped and attributed.
+          Follow Litecoin market prices and network activity using current information from public data sources.
         </p>
         <span className="row" style={{ gap: 12 }}>
           <LiveTag feed={market} source={m?.source} />
@@ -46,7 +45,7 @@ export default function Observatory() {
       </div>
 
       {/* ---- Market ---- */}
-      <Panel title="Market" sub="CoinPaprika primary · CoinGecko fallback"
+      <Panel title="Litecoin market" sub="Live price and market activity"
         action={<LiveTag feed={market} source={m?.source} compact />}>
         {market.status === 'error' && !m
           ? <FeedError message={market.error ?? 'request failed'} onRetry={market.reload} />
@@ -68,7 +67,7 @@ export default function Observatory() {
       </Panel>
 
       {/* ---- Chain ---- */}
-      <Panel title="Chain" sub="Blockchair public API — Litecoin mainnet"
+      <Panel title="Litecoin network" sub="Live blockchain activity"
         action={<LiveTag feed={chain} source={c?.source} compact />}>
         {chain.status === 'error' && !c
           ? <FeedError message={chain.error ?? 'request failed'} onRetry={chain.reload} />
@@ -123,7 +122,7 @@ export default function Observatory() {
 
       {/* ---- Mechanics ---- */}
       <div className="grid-2">
-        <Panel title="Issuance mechanics" sub="Protocol constants — Litecoin mainnet, Scrypt">
+        <Panel title="How Litecoin rewards work" sub="Protocol constants — Litecoin mainnet, Scrypt">
           <div className="kv-row"><span className="kv-key">Block reward</span><span className="kv-val num">{LTC_BLOCK_REWARD} LTC</span></div>
           <div className="kv-row"><span className="kv-key">Target block time</span><span className="kv-val num">{LTC_BLOCK_SECONDS}s</span></div>
           <div className="kv-row"><span className="kv-key">Blocks per day</span><span className="kv-val num">{LTC_BLOCKS_PER_DAY}</span></div>
@@ -134,7 +133,7 @@ export default function Observatory() {
             their share of network hashrate, pool fees, downtime and the LTC price at the moment rewards are sold.
           </div>
         </Panel>
-        <Panel title="Cross-check" sub="Two independent estimates of the same quantity — shown side by side">
+        <Panel title="Network data checks" sub="Two independent estimates of the same quantity — shown side by side">
           <div className="kv-row"><span className="kv-key">Blockchair 24h average</span>
             <span className="kv-val num">{c?.networkHashrateHs != null ? formatHashrate(c.networkHashrateHs) : '—'}</span></div>
           <div className="kv-row"><span className="kv-key">Implied by current difficulty</span>

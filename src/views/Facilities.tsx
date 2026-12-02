@@ -14,17 +14,15 @@ export default function Facilities() {
     <div className="stack">
       <div className="row wrap" style={{ justifyContent: 'space-between' }}>
         <p className="section-desc" style={{ margin: 0, maxWidth: '76ch' }}>
-          The facility registry exists so customers can see <b>where their hashrate physically lives</b>. The rule
-          is absolute: a facility appears here as operational only after every criterion below is independently
-          verified. {DISCLOSURES.facilities}
+          This page will show the locations and equipment used for hosted Litecoin mining. A location will only be listed after its details have been checked. {DISCLOSURES.facilities}
         </p>
-        <Badge tone="warn">0 facilities published</Badge>
+        <Badge tone="warn">No locations listed</Badge>
       </div>
 
-      <Panel title="Registry status" sub="Current, measured state of the public registry">
+      <Panel title="Mining locations" sub="Current location availability">
         <EmptyState
-          title="No facilities published"
-          desc="This deployment has no verified facilities — and therefore no map pins, no capacity figures and no photography claiming to show infrastructure. Earlier interface drafts included illustrative facility imagery; that was removed, because a picture of a mining hall is not evidence that SilverHash owns or operates it. When real facilities complete verification, each is published with its region, verified capacity, equipment inventory, commissioned date, uptime record and verification date — and only then does it appear on the interactive map."
+          title="No mining locations yet"
+          desc="Mining locations will be listed here when their details have been verified. We will show the region, equipment, available mining power and operating history for each location."
         />
         <div className="hr" />
         <div className="grid-3">
@@ -35,7 +33,7 @@ export default function Facilities() {
       </Panel>
 
       <div className="grid-2">
-        <Panel title="Publication criteria" sub="All five must pass — no exceptions, no 'coming soon' pins">
+        <Panel title="What we check" sub="Every listed location must pass these checks">
           {CRITERIA.map(([k, v], i) => (
             <div className="rule-row" key={k} style={{ borderTop: i === 0 ? 0 : undefined }}>
               <span className="num muted" style={{ width: 22 }}>{String(i + 1).padStart(2, '0')}</span>
@@ -43,7 +41,7 @@ export default function Facilities() {
             </div>
           ))}
         </Panel>
-        <Panel title="Why this matters" sub="The industry norm this page exists to break">
+        <Panel title="Why verification matters" sub="Our commitment to clear information">
           <div className="methodology" style={{ fontSize: 12.3 }}>
             Cloud-mining marketing is full of stock photography, rented server-room tours and "facilities" that
             are spreadsheets. SilverHash takes the opposite position: the registry starts at zero and climbs only

@@ -17,40 +17,40 @@ export default function ProofMining() {
     <div className="stack">
       <div className="row wrap" style={{ justifyContent: 'space-between' }}>
         <p className="section-desc" style={{ margin: 0, maxWidth: '76ch' }}>
-          Proof of Mining is the platform's answer to "how do we know it's real?" The standard is strict:
+          Mining verification is the platform's answer to "how do we know it's real?" The standard is strict:
           <b> nothing is marked verified unless a synchronized chain node confirms it</b>. Today that number is
           zero — and it is shown as zero, not decorated.
         </p>
         <span className="row" style={{ gap: 8 }}>
           <Badge tone="good">methodology published</Badge>
-          <Badge tone="warn">chain adapter pending</Badge>
+          <Badge tone="warn">Verification coming soon</Badge>
         </span>
       </div>
 
       <div className="grid-3">
         <div className="stat-card"><div className="stat-top"><span className="stat-label">Chain-verified references</span></div>
-          <strong className="stat-value num">0</strong><div className="stat-bottom"><span className="stat-detail">no contracts in production</span></div></div>
-        <div className="stat-card"><div className="stat-top"><span className="stat-label">Published proof records</span></div>
-          <strong className="stat-value num">0</strong><div className="stat-bottom"><span className="stat-detail">awaiting live capacity</span></div></div>
-        <div className="stat-card"><div className="stat-top"><span className="stat-label">Proof audits passed</span></div>
+          <strong className="stat-value num">0</strong><div className="stat-bottom"><span className="stat-detail">No active mining plans</span></div></div>
+        <div className="stat-card"><div className="stat-top"><span className="stat-label">Verified mining records</span></div>
+          <strong className="stat-value num">0</strong><div className="stat-bottom"><span className="stat-detail">Waiting for mining to begin</span></div></div>
+        <div className="stat-card"><div className="stat-top"><span className="stat-label">Verification checks passed</span></div>
           <strong className="stat-value num">0</strong><div className="stat-bottom"><span className="stat-detail">audit program not yet running</span></div></div>
       </div>
 
       <Panel title="Transparency board" sub="Public by design — customer identities are never exposed here"
         action={<Badge tone="info">zero-state, honestly</Badge>}>
         <EmptyState
-          title="No production capacity to prove"
-          desc="The board publishes, per contract: pool identity, worker records, measured hashrate, share acceptance, uptime, distributions and their chain transaction references — plus aggregate facility-level figures. With no contracts in production there is nothing to publish, so the board states exactly that. When capacity goes live, this page becomes the public evidence layer; explorers and public APIs feed context, but 'verified' status requires matching against a synchronized Litecoin node we operate."
+          title="No mining records yet"
+          desc="There are no mining records to display yet. Once mining begins, this page will show measured mining power, uptime, reward distributions and links to verified Litecoin transactions."
         />
       </Panel>
 
       <div className="grid-2">
-        <Panel title="What a proof record contains" sub="Field-level specification">
+        <Panel title="What a verified record includes" sub="Field-level specification">
           {RECORD_FIELDS.map(([k, v]) => (
             <KeyValue key={k} k={k} v={<span className="muted" style={{ fontSize: 11.8, textAlign: 'right' }}>{v}</span>} />
           ))}
         </Panel>
-        <Panel title="Verification standard" sub="How a reference earns the word 'verified'">
+        <Panel title="How verification works" sub="How a reference earns the word 'verified'">
           <ul className="check-list">
             <li>The transaction exists on Litecoin mainnet at the referenced height</li>
             <li>Output amount matches the ledger-recorded distribution exactly</li>
