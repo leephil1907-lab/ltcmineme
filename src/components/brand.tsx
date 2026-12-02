@@ -31,8 +31,8 @@ export function BrandMark({ size = 34, variant = 'solid', className = '' }: {
       <defs>
         <linearGradient id={edge} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor={mono ? 'currentColor' : '#E9F6FB'} stopOpacity={mono ? 1 : 0.95} />
-          <stop offset="45%" stopColor={mono ? 'currentColor' : '#22D3EE'} />
-          <stop offset="100%" stopColor={mono ? 'currentColor' : '#0B7E92'} stopOpacity={mono ? 1 : 0.9} />
+          <stop offset="45%" stopColor={mono ? 'currentColor' : '#4D83C6'} />
+          <stop offset="100%" stopColor={mono ? 'currentColor' : '#345D9D'} stopOpacity={mono ? 1 : 0.9} />
         </linearGradient>
         <linearGradient id={face} x1="0" y1="0" x2="0.55" y2="1">
           <stop offset="0%" stopColor={mono ? 'transparent' : '#141E28'} />
@@ -52,7 +52,7 @@ export function BrandMark({ size = 34, variant = 'solid', className = '' }: {
       />
 
       {!mono && (
-        <g stroke="#22D3EE" strokeOpacity={variant === 'outline' ? 0.22 : 0.14} strokeWidth="0.9">
+        <g stroke="#4D83C6" strokeOpacity={variant === 'outline' ? 0.22 : 0.14} strokeWidth="0.9">
           <line x1="11" y1="18.5" x2="37" y2="18.5" />
           <line x1="11" y1="24" x2="37" y2="24" />
           <line x1="11" y1="29.5" x2="37" y2="29.5" />
@@ -75,12 +75,12 @@ export function BrandMark({ size = 34, variant = 'solid', className = '' }: {
       <path
         d="M13.6 27.4 L26.4 20.2"
         fill="none"
-        stroke="#22D3EE"
+        stroke="#4D83C6"
         strokeWidth="3.1"
         strokeLinecap="round"
       />
 
-      {!mono && <circle cx="20.6" cy="23.8" r="1.9" fill="#A3E635" />}
+      {!mono && <circle cx="20.6" cy="23.8" r="1.9" fill="#C3D2DE" />}
     </svg>
   );
 }
@@ -109,10 +109,10 @@ export function BrandLockup({ href = '/', size = 34, compact = false }: { href?:
 export const FAVICON_SVG =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E" +
   "%3Crect width='48' height='48' rx='12' fill='%230B0F14'/%3E" +
-  "%3Cg stroke='%2322D3EE' stroke-opacity='0.16'%3E" +
+  "%3Cg stroke='%234D83C6' stroke-opacity='0.16'%3E" +
   "%3Cline x1='11' y1='18' x2='37' y2='18'/%3E%3Cline x1='11' y1='24' x2='37' y2='24'/%3E" +
   "%3Cline x1='11' y1='30' x2='37' y2='30'/%3E%3Cline x1='18' y1='11' x2='18' y2='37'/%3E" +
   "%3Cline x1='24' y1='11' x2='24' y2='37'/%3E%3Cline x1='30' y1='11' x2='30' y2='37'/%3E%3C/g%3E" +
   "%3Cpath d='M20.6 11.5V34.2H32.4' fill='none' stroke='%23E9F6FB' stroke-width='3.3' stroke-linecap='round' stroke-linejoin='round'/%3E" +
-  "%3Cpath d='M13.6 27.4L26.4 20.2' stroke='%2322D3EE' stroke-width='3.1' stroke-linecap='round'/%3E" +
+  "%3Cpath d='M13.6 27.4L26.4 20.2' stroke='%234D83C6' stroke-width='3.1' stroke-linecap='round'/%3E" +
   "%3C/svg%3E";
