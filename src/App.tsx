@@ -1,38 +1,27 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { AppRoute } from './engine/types';
 import { ARRIVED_WITH_AUTH_LINK, signOutNow, useAuthEvents, useAuthState } from './engine/auth';
 import { MarketingShell, navigate } from './components/marketing';
 import { BrandMark } from './components/brand';
+import Home from './views/marketing/Home';
+import HowItWorks from './views/marketing/HowItWorks';
+import MiningPlans from './views/marketing/MiningPlans';
+import Mining from './views/marketing/Mining';
+import Pricing from './views/marketing/Pricing';
+import Calculator from './views/marketing/Calculator';
+import Transparency from './views/marketing/Transparency';
+import Infrastructure from './views/marketing/Infrastructure';
+import Security from './views/marketing/Security';
+import About from './views/marketing/About';
+import Support from './views/marketing/Support';
+import Legal from './views/marketing/Legal';
+import Workspace from './Workspace';
+import { ForgotView, LoginView, ResetView, SignupView } from './views/Auth';
 
 const ROUTES: AppRoute[] = [
   'command', 'observatory', 'facilities', 'intelligence', 'strategy', 'marketplace',
   'portfolio', 'wallet', 'proof', 'achievements', 'alerts', 'settings',
 ];
-
-
-// Load each public page and the authenticated console on demand. This keeps
-// the initial mobile bundle small and avoids downloading unused routes.
-const Home = lazy(() => import('./views/marketing/Home'));
-const HowItWorks = lazy(() => import('./views/marketing/HowItWorks'));
-const MiningPlans = lazy(() => import('./views/marketing/MiningPlans'));
-const Mining = lazy(() => import('./views/marketing/Mining'));
-const Pricing = lazy(() => import('./views/marketing/Pricing'));
-const Calculator = lazy(() => import('./views/marketing/Calculator'));
-const Transparency = lazy(() => import('./views/marketing/Transparency'));
-const Infrastructure = lazy(() => import('./views/marketing/Infrastructure'));
-const Security = lazy(() => import('./views/marketing/Security'));
-const About = lazy(() => import('./views/marketing/About'));
-const Support = lazy(() => import('./views/marketing/Support'));
-const Legal = lazy(() => import('./views/marketing/Legal'));
-const Workspace = lazy(() => import('./Workspace'));
-const LoginView = lazy(() => import('./views/Auth').then(module => ({ default: module.LoginView })));
-const SignupView = lazy(() => import('./views/Auth').then(module => ({ default: module.SignupView })));
-const ForgotView = lazy(() => import('./views/Auth').then(module => ({ default: module.ForgotView })));
-const ResetView = lazy(() => import('./views/Auth').then(module => ({ default: module.ResetView })));
-
-function PageLoader() {
-  return <div className="auth-boot"><div className="auth-boot-card panel"><BrandMark size={32} /><p>Loading SilverHash…</p></div></div>;
-}
 
 type AuthMode = 'login' | 'signup' | 'forgot' | 'reset';
 const AUTH_MODES: AuthMode[] = ['login', 'signup', 'forgot', 'reset'];
@@ -134,20 +123,15 @@ export default function App() {
       configured: auth.configured,
       onDone: () => { setConfirmedBanner(false); go(auth.session ? '/app/command' : '/login'); },
     };
-    return (
-      <Suspense fallback={<PageLoader />}>
-        {view.authMode === 'signup' && <SignupView {...common} />}
-        {view.authMode === 'forgot' && <ForgotView {...common} />}
-        {view.authMode === 'reset' && <ResetView {...common} hasSession={Boolean(auth.session)} />}
-        {view.authMode === 'login' && <LoginView {...common} banner={confirmedBanner} />}
-      </Suspense>
-    );
+    if (view.authMode === 'signup') return <SignupView {...common} />;
+    if (view.authMode === 'forgot') return <ForgotView {...common} />;
+    if (view.authMode === 'reset') return <ResetView {...common} hasSession={Boolean(auth.session)} />;
+    return <LoginView {...common} banner={confirmedBanner} />;
   }
 
   if (view.page === 'app') {
     if (!auth.session) return null;
     return (
-      <Suspense fallback={<PageLoader />}>
       <Workspace
         user={auth.user}
         notice={confirmedBanner ? 'Email confirmed — your account is active. Welcome to SilverHash.' : null}
@@ -162,7 +146,6 @@ export default function App() {
           navigate('/');
         }}
       />
-      </Suspense>
     );
   }
 
@@ -171,7 +154,6 @@ export default function App() {
 
   return (
     <MarketingShell path={path}>
-      <Suspense fallback={<PageLoader />}>
       {page === 'home' && <Home />}
       {page === 'how-it-works' && <HowItWorks />}
       {page === 'mining-plans' && <MiningPlans />}
@@ -200,7 +182,6 @@ export default function App() {
           </div>
         </section>
       )}
-      </Suspense>
     </MarketingShell>
   );
 }

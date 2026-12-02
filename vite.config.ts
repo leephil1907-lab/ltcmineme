@@ -14,16 +14,5 @@ export default defineConfig({
   build: {
     outDir: "dist",
     sourcemap: false,
-    // Keep heavy shared libraries out of the entry chunk. Route components
-    // are also split through React.lazy in App.tsx.
-    rollupOptions: {
-      output: {
-        manualChunks(id) {
-          if (id.includes('/node_modules/react/') || id.includes('/node_modules/react-dom/')) return 'react-vendor';
-          if (id.includes('/node_modules/@supabase/')) return 'supabase';
-          if (id.includes('/node_modules/framer-motion/')) return 'motion';
-        },
-      },
-    },
   },
 });
