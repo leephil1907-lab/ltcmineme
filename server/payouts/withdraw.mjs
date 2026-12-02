@@ -284,6 +284,73 @@ export class WithdrawalService {
   }
 
   /**
+   * Admin-controlled dispatch for a held request. The payout id is written
+   * into Litecoin Core's transaction comment so an interrupted approval can
+   * recover the original txid instead of blindly sending a second payment.
+   */
+  async approve(payoutId, actorUserId) {
+    if (!this.nodeConfigured()) {
+      throw new WithdrawalError("node_not_configured", "The Litecoin node is not connected.", 503);
+    }
+    let payout = await this.db.getPayout(payoutId);
+    if (!payout) throw new WithdrawalError("payout_not_found", "Payout request was not found.", 404);
+    if (payout.status === "broadcasting" || payout.status === "confirmed") {
+      return { payout, replayed: true };
+    }
+    if (payout.status !== "requested" && payout.status !== "approved") {
+      throw new WithdrawalError("payout_not_approvable", `Payout is ${payout.status} and cannot be approved.`, 409);
+    }
+
+    let newlyClaimed = false;
+    if (payout.status === "requested") {
+      const claimed = await this.db.claimPayout(payoutId, actorUserId);
+      if (claimed) {
+        payout = claimed;
+        newlyClaimed = true;
+      } else {
+        payout = await this.db.getPayout(payoutId);
+        if (!payout || payout.status !== "approved") {
+          throw new WithdrawalError("payout_already_handled", "Another operator has already handled this request.", 409);
+        }
+      }
+    }
+
+    const comment = `silverhash:payout:${payout.id}`;
+    let txid = null;
+    if (!newlyClaimed) {
+      // A previous approval may have reached the node before the API lost its
+      // response. Recover it by its unique comment; never resend on ambiguity.
+      const history = await this.rpc("listtransactions", ["*", 1000, 0, true]);
+      const prior = Array.isArray(history) ? history.find((row) => row?.comment === comment && row?.txid) : null;
+      if (!prior) {
+        await this.db.audit({
+          action: "payout.approval_needs_review",
+          target_type: "payout",
+          target_id: payout.id,
+          metadata: { reason: "no_matching_wallet_transaction", comment }
+        });
+        throw new WithdrawalError("payout_dispatch_uncertain", "This payout was already approved but no matching wallet transaction was found. Review the Litecoin wallet before taking further action; it has not been resent.", 409);
+      }
+      txid = prior.txid;
+    } else {
+      txid = await this.rpc("sendtoaddress", [
+        payout.destination_address,
+        formatAmount(payout.amount_ltc),
+        comment
+      ]);
+    }
+
+    const updated = await this.db.updatePayout(payout.id, { status: "broadcasting", txid });
+    await this.db.audit({
+      action: "payout.broadcast",
+      target_type: "payout",
+      target_id: payout.id,
+      metadata: { txid, amount_ltc: formatAmount(payout.amount_ltc), approved_by: actorUserId, comment }
+    });
+    return { payout: updated ?? { ...payout, status: "broadcasting", txid }, replayed: !newlyClaimed };
+  }
+
+  /**
    * Reconcile transactions already broadcast by Litecoin Core. A payout is
    * marked paid only after the node reports three confirmations. Repeated
    * passes are safe: confirmed rows are no longer selected by the DB adapter.
