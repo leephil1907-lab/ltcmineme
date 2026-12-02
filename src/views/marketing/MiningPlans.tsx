@@ -181,7 +181,7 @@ export default function MiningPlans() {
           />
           <div className="sh-grid c2">
             <div className="sh-panel">
-              <div className="sh-panel-head"><Receipt size={13} /> Contract price</div>
+              <div className="sh-panel-head"><Receipt size={13} /> Plan price</div>
               <div className="sh-panel-body">
                 <p className="sh-small" style={{ margin: 0 }}>
                   A one-time price for the allocated hashrate share over the contract term, set per
