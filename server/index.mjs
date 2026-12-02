@@ -1,7 +1,9 @@
 import http from "node:http";
 import { randomUUID } from "node:crypto";
-import { getLitecoinHealth } from "./providers/litecoin-core.mjs";
+import { getLitecoinHealth, litecoinConfigured } from "./providers/litecoin-core.mjs";
 import { getPoolHealth } from "./providers/pool-api.mjs";
+import { DepositWatcher } from "./deposits/watcher.mjs";
+import { createSupabaseDb } from "./deposits/supabase-db.mjs";
 
 const PORT = Number(process.env.PORT || 10000);
 const SUPABASE_URL = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
@@ -9,6 +11,23 @@ const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || "";
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 const allowedOrigins = new Set((process.env.CORS_ORIGINS || "").split(",").map(value => value.trim()).filter(Boolean));
 const buckets = new Map();
+
+// Deposit reconciliation runs only when a node, a database and an explicit
+// switch are all present. Financial writes are never enabled by accident.
+const DEPOSIT_WATCHER_INTERVAL_MS = Number(process.env.DEPOSIT_WATCHER_INTERVAL_MS || 120_000);
+const DEPOSIT_REQUIRED_CONFIRMATIONS = Number(process.env.DEPOSIT_REQUIRED_CONFIRMATIONS || 6);
+const depositWatcherEnabled =
+  process.env.DEPOSIT_WATCHER_ENABLED === "true" &&
+  litecoinConfigured() &&
+  Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
+
+function createDepositWatcher() {
+  return new DepositWatcher({
+    db: createSupabaseDb(),
+    requiredConfirmations: DEPOSIT_REQUIRED_CONFIRMATIONS,
+    logger: (message) => process.stdout.write(`${message}\n`)
+  });
+}
 
 function send(res, status, body) {
   res.writeHead(status, {
@@ -37,7 +56,7 @@ function applyCors(req, res) {
     res.setHeader("access-control-allow-origin", origin);
     res.setHeader("vary", "Origin");
     res.setHeader("access-control-allow-headers", "authorization,content-type");
-    res.setHeader("access-control-allow-methods", "GET,OPTIONS");
+    res.setHeader("access-control-allow-methods", "GET,POST,OPTIONS");
   }
 }
 
@@ -191,6 +210,11 @@ async function handle(req, res) {
       adminAuthorization: SUPABASE_URL && SUPABASE_ANON_KEY && SUPABASE_SERVICE_ROLE_KEY ? "configured" : "not_configured",
       ...infrastructure,
       payments: process.env.PAYOUT_PROVIDER_URL && process.env.PAYOUT_PROVIDER_TOKEN ? "configured" : "not_configured",
+      depositWatcher: {
+        enabled: depositWatcherEnabled,
+        intervalMs: DEPOSIT_WATCHER_INTERVAL_MS,
+        requiredConfirmations: DEPOSIT_REQUIRED_CONFIRMATIONS
+      },
       observedAt: new Date().toISOString()
     });
     return;
@@ -266,8 +290,23 @@ async function handle(req, res) {
         role,
         infrastructure: { litecoin: infrastructure.litecoin, pool: infrastructure.miningPool },
         databaseConfigured: Boolean(SUPABASE_URL && SUPABASE_ANON_KEY && SUPABASE_SERVICE_ROLE_KEY),
-        payoutProviderConfigured: Boolean(process.env.PAYOUT_PROVIDER_URL && process.env.PAYOUT_PROVIDER_TOKEN)
+        payoutProviderConfigured: Boolean(process.env.PAYOUT_PROVIDER_URL && process.env.PAYOUT_PROVIDER_TOKEN),
+        depositWatcherEnabled
       });
+      return;
+    }
+    // Manual reconciliation, so an operator can run a pass without waiting for
+    // the interval. Same code path, same idempotency guarantees.
+    if (req.method === "POST" && url.pathname === "/api/admin/deposits/sync") {
+      if (!depositWatcherEnabled) {
+        send(res, 503, {
+          error: "deposit_watcher_not_configured",
+          message: "Set DEPOSIT_WATCHER_ENABLED=true, the LTC_RPC_* credentials and SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY."
+        });
+        return;
+      }
+      const summary = await createDepositWatcher().syncOnce();
+      send(res, 200, { role, ...summary, observedAt: new Date().toISOString() });
       return;
     }
     send(res, 404, { error: "not_found" });
@@ -291,3 +330,12 @@ const server = http.createServer((req, res) => {
   handle(req, res).catch(() => send(res, 500, { error: "internal_error" }));
 });
 server.listen(PORT, "0.0.0.0", () => process.stdout.write(`SilverHash API listening on ${PORT}\n`));
+
+if (depositWatcherEnabled) {
+  const stopDepositWatcher = createDepositWatcher().start({ intervalMs: DEPOSIT_WATCHER_INTERVAL_MS });
+  process.on("SIGTERM", stopDepositWatcher);
+  process.on("SIGINT", stopDepositWatcher);
+  process.stdout.write(
+    `deposit watcher enabled: every ${DEPOSIT_WATCHER_INTERVAL_MS}ms, ${DEPOSIT_REQUIRED_CONFIRMATIONS} confirmations\n`
+  );
+}

@@ -17,5 +17,6 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
       - run: npm run check:server
+      - run: npm --prefix server test
       - run: npm --prefix admin install
       - run: npm --prefix admin run build

@@ -137,5 +137,47 @@ Deposit creation, contract purchases, reward posting, withdrawals and payout bro
 6. Test idempotency, ledger balance, authorization, cross-account isolation, backups and restore.
 7. Remove preview labels only after the mining and financial flows pass end-to-end tests.
 
+## Deposit watcher
+`server/deposits/watcher.mjs` reconciles `public.deposits` with chain state and posts
+confirmed deposits to the ledger exactly once. It is off unless explicitly switched on —
+a missing credential leaves it disabled rather than half-configured.
+
+Enable on the API service:
+- `DEPOSIT_WATCHER_ENABLED=true`
+- `LTC_RPC_URL`, `LTC_RPC_USER`, `LTC_RPC_PASSWORD` (start on `litecoin-testnet`)
+- `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`
+- optional: `DEPOSIT_REQUIRED_CONFIRMATIONS` (default `6`), `DEPOSIT_WATCHER_INTERVAL_MS` (default `120000`)
+
+Precondition: deposit addresses must be imported into the node wallet
+(`importaddress`; watch-only is supported) and registered in `public.wallets` with a
+matching `address`. If no addresses are registered the run reports `no_watch_addresses`
+rather than passing silently.
+
+Rules the watcher enforces:
+- Discovery reads `listtransactions`; reconciliation asks `gettransaction` directly
+  about every open deposit, so a conflicted or reorged transaction is still seen.
+- A deposit is posted only while `status = 'confirmed'`. The posting is a balanced
+  double entry: debit `platform:ltc:custody` (asset), credit `user:<uuid>:ltc`
+  (liability). Both accounts are provisioned on first use.
+- Posting is idempotent under `deposit:<txid>`; repeated passes never double-post.
+- Conflicts set `status = 'orphaned'` with depth reset to 0 — rows are never deleted,
+  and an orphaned deposit returns to `confirming` if it is mined again.
+- A confirmed, posted deposit that the chain later drops is **not** mutated. It is
+  audited as `deposit.reorg_after_posting` / `deposit.vanished_after_posting` and
+  returned in `needsReview` for a manual reversing transaction, because the ledger is
+  append-only.
+
+Operator controls:
+- `POST /api/admin/deposits/sync` — run one pass immediately (admin session required).
+- `GET /api/v1/status` — reports `depositWatcher: { enabled, intervalMs, requiredConfirmations }`.
+
+Verify without a real node or database:
+```
+npm --prefix server test                      # stub node over real JSON-RPC + in-memory ledger
+LTC_STUB_PORT=18543 npm --prefix server run stub:node   # run the stub node by hand
+```
+The stub in `server/stub/ltc-node.mjs` is test-only and must never be deployed to
+production; it exposes a `__control` API for mining blocks and orphaning transactions.
+
 ## Verification
 Run `npm run typecheck`, `npm run build`, `npm run check:server`, and `npm run build:admin`. Successful builds do not prove external provider connectivity or live mining.
