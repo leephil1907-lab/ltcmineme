@@ -5,6 +5,7 @@ import { fetchOffers } from '../../engine/catalog';
 import { formatNumber, formatUsd } from '../../engine';
 import { latestPlan, payoutTotals, pendingDepositLtc, useAccountData } from '../../engine/account';
 import { useWithdrawals } from '../../engine/payouts';
+import { useMiningRate } from '../../engine/rewards';
 import type { Tab } from '../../Workspace';
 
 const LTC = (n: number) => n.toFixed(8);
@@ -20,10 +21,13 @@ export default function Dashboard({ onTab }: { onTab: (t: Tab) => void }) {
   const catalog = useFeed('catalog.v1', fetchOffers, 600_000);
   const withdrawals = useWithdrawals();
   const daily = withdrawals.summary;
+  const rate = useMiningRate();
 
   const ltc = acct.balance?.LTC ?? 0;
   const usdt = acct.balance?.USDT ?? 0;
   const plan = latestPlan(acct.plans);
+  // What this contract earns per day, from the same rate the ledger credits use.
+  const perDay = plan && rate.data ? plan.hashrate * rate.data.ltcPerGhPerDay : null;
   const { waiting, paid } = payoutTotals(acct.payouts);
   const incoming = pendingDepositLtc(acct.deposits);
 
@@ -124,6 +128,11 @@ export default function Dashboard({ onTab }: { onTab: (t: Tab) => void }) {
                 <div className="cn-sub" style={{ marginTop: 4 }}>
                   {formatNumber(plan.hashrate, 2)} {plan.hashrate_unit}
                   {plan.ends_at ? ` · ends ${new Date(plan.ends_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}` : ''}
+                </div>
+                <div className="cn-sub" style={{ marginTop: 2, color: 'var(--emerald)' }}>
+                  {perDay != null
+                    ? `≈ ${perDay.toFixed(8)} LTC a day at today's network`
+                    : 'Reading the current network rate…'}
                 </div>
               </div>
               <span className={`cn-chip ${plan.status === 'active' ? 'good' : 'warn'}`}>

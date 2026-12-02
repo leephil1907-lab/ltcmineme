@@ -54,6 +54,30 @@ services:
         sync: false
       - key: PAYOUT_PROVIDER_TOKEN
         sync: false
+      # Credit mined LTC to balances every interval. Requires the node and the
+      # service-role key; leave off to run the platform without emissions.
+      - key: MINING_EMISSIONS_ENABLED
+        sync: false
+      - key: MINING_POOL_FEE_PCT
+        sync: false
+      - key: MINING_EMISSIONS_INTERVAL_MS
+        sync: false
+      # Deposits: watch the addresses the API issues.
+      - key: DEPOSIT_WATCHER_ENABLED
+        sync: false
+      - key: DEPOSIT_REQUIRED_CONFIRMATIONS
+        sync: false
+      - key: DEPOSIT_WATCHER_INTERVAL_MS
+        sync: false
+      # Withdrawals: per-plan daily allowance and the send switch.
+      - key: PAYOUTS_AUTO_SEND
+        sync: false
+      - key: PAYOUT_DEFAULT_DAILY_LTC
+        sync: false
+      - key: PAYOUT_MIN_LTC
+        sync: false
+      - key: PAYOUT_MAX_LTC
+        sync: false
 
   # Independent admin build; it is not included in the public site's dist bundle.
   - type: web

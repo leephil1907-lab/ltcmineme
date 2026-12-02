@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Boxes, LayoutGrid, QrCode, User as UserIcon, Wallet } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import { BrandMark } from './components/brand';
@@ -41,11 +41,19 @@ export default function Workspace({ tab, onTab, user, notice, onNoticeDismiss, o
   // the resend right there instead of failing at checkout.
   const needsVerification = Boolean(user) && !user?.email_confirmed_at;
   const [resendState, setResendState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+  const [cooldown, setCooldown] = useState(0);
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = window.setInterval(() => setCooldown((n) => Math.max(0, n - 1)), 1000);
+    return () => window.clearInterval(timer);
+  }, [cooldown]);
   async function resend() {
-    if (!user?.email || resendState === 'sending') return;
+    if (!user?.email || resendState === 'sending' || cooldown > 0) return;
     setResendState('sending');
     const result = await resendConfirmation(user.email);
     setResendState(result.ok ? 'sent' : 'error');
+    // Providers rate-limit hard; a minute between sends keeps the mail flowing.
+    if (result.ok) setCooldown(60);
   }
 
   return (
@@ -83,7 +91,7 @@ export default function Workspace({ tab, onTab, user, notice, onNoticeDismiss, o
                 </small>
               </span>
               <button className="cn-act" style={{ padding: '9px 12px', whiteSpace: 'nowrap' }} onClick={() => void resend()} disabled={resendState === 'sending'}>
-                {resendState === 'sending' ? 'Sending…' : resendState === 'sent' ? 'Sent' : 'Resend'}
+                {resendState === 'sending' ? 'Sending…' : cooldown > 0 ? `Retry in ${cooldown}s` : 'Resend'}
               </button>
             </div>
           </div>

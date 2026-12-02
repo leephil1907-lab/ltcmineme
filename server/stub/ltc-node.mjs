@@ -239,7 +239,8 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-if (process.env.LTC_STUB_AUTOSTART !== "false") {
+// Explicitly opt-in: a fake node must never start by accident in production.
+if (process.env.LTC_STUB_AUTOSTART === "true") {
   server.listen(PORT, "127.0.0.1", () => {
     process.stdout.write(`stub Litecoin node listening on 127.0.0.1:${PORT}\n`);
   });

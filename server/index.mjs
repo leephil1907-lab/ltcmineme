@@ -4,6 +4,7 @@ import { getLitecoinHealth, litecoinConfigured } from "./providers/litecoin-core
 import { getPoolHealth } from "./providers/pool-api.mjs";
 import { DepositWatcher } from "./deposits/watcher.mjs";
 import { DepositIntake } from "./deposits/intake.mjs";
+import { EmissionService, ltcPerGhPerDay } from "./mining/emissions.mjs";
 import { ContractService, PAYABLE_ASSETS, userAccountCode } from "./contracts/purchase.mjs";
 import { WithdrawalService } from "./payouts/withdraw.mjs";
 import { createSupabaseDb } from "./db.mjs";
@@ -19,6 +20,14 @@ const buckets = new Map();
 // switch are all present. Financial writes are never enabled by accident.
 const DEPOSIT_WATCHER_INTERVAL_MS = Number(process.env.DEPOSIT_WATCHER_INTERVAL_MS || 120_000);
 const DEPOSIT_REQUIRED_CONFIRMATIONS = Number(process.env.DEPOSIT_REQUIRED_CONFIRMATIONS || 6);
+// Mining rewards run on their own switch. They need network data and a database;
+// without either, nothing is credited and the run says why.
+const MINING_EMISSIONS_INTERVAL_MS = Number(process.env.MINING_EMISSIONS_INTERVAL_MS || 600_000);
+const MINING_POOL_FEE_PCT = Number(process.env.MINING_POOL_FEE_PCT ?? 3);
+const miningEmissionsEnabled =
+  process.env.MINING_EMISSIONS_ENABLED === "true" &&
+  Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
+
 const depositWatcherEnabled =
   process.env.DEPOSIT_WATCHER_ENABLED === "true" &&
   litecoinConfigured() &&
@@ -41,6 +50,20 @@ function createWithdrawalService() {
   return new WithdrawalService({
     db: createSupabaseDb(),
     userAccountCode,
+    logger: (message) => process.stdout.write(`${message}\n`)
+  });
+}
+
+/**
+ * Mining rewards: live network hashrate in, balanced ledger credits out.
+ * The reader is the same cached snapshot the console shows, so a reward is
+ * always computed from data a customer can see.
+ */
+function createEmissionService() {
+  return new EmissionService({
+    db: createSupabaseDb(),
+    network: () => cachedFetch("network", 120_000, fetchNetworkSnapshot),
+    poolFeePct: MINING_POOL_FEE_PCT,
     logger: (message) => process.stdout.write(`${message}\n`)
   });
 }
@@ -281,6 +304,11 @@ async function handle(req, res) {
         requiredConfirmations: DEPOSIT_REQUIRED_CONFIRMATIONS
       },
       purchases: SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY ? "configured" : "not_configured",
+      miningEmissions: {
+        enabled: miningEmissionsEnabled,
+        intervalMs: MINING_EMISSIONS_INTERVAL_MS,
+        poolFeePct: MINING_POOL_FEE_PCT
+      },
       deposits: {
         asset: "LTC",
         addressIssuing: litecoinConfigured() ? "enabled" : "not_configured",
@@ -314,6 +342,32 @@ async function handle(req, res) {
       send(res, 200, await cachedFetch(`history:${days}`, 1_800_000, () => fetchPriceHistory(days)));
     } catch {
       send(res, 502, { error: "history_unavailable", message: "Price history source could not be reached." });
+    }
+    return;
+  }
+
+  // What one GH/s earns right now, before the pool fee. Public because it is
+  // derived only from public chain data.
+  if (req.method === "GET" && url.pathname === "/api/v1/mining/rate") {
+    try {
+      const network = await cachedFetch("network", 120_000, fetchNetworkSnapshot);
+      const perDay = ltcPerGhPerDay({ networkHashrateHs: network?.networkHashrateHs });
+      if (perDay == null) {
+        send(res, 502, { error: "rate_unavailable", message: "The network hashrate is not available, so no rate can be quoted." });
+        return;
+      }
+      const netOfFee = perDay * (1 - MINING_POOL_FEE_PCT / 100);
+      send(res, 200, {
+        ltcPerGhPerDay: Number(netOfFee.toFixed(12)),
+        ltcPerGhPerHour: Number((netOfFee / 24).toFixed(12)),
+        grossLtcPerGhPerDay: Number(perDay.toFixed(12)),
+        poolFeePct: MINING_POOL_FEE_PCT,
+        networkHashrateHs: Number(network.networkHashrateHs),
+        source: network.source ?? null,
+        observedAt: new Date().toISOString()
+      });
+    } catch {
+      send(res, 502, { error: "rate_unavailable", message: "The network hashrate could not be read. No rate is invented." });
     }
     return;
   }
@@ -378,6 +432,11 @@ async function handle(req, res) {
       }
       const summary = await createDepositWatcher().syncOnce();
       send(res, 200, { role, ...summary, observedAt: new Date().toISOString() });
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/api/admin/mining/run") {
+      const summary = await createEmissionService().runOnce();
+      send(res, summary.errors.length && !summary.credited ? 503 : 200, { role, ...summary, observedAt: new Date().toISOString() });
       return;
     }
     send(res, 404, { error: "not_found" });
@@ -623,6 +682,13 @@ const server = http.createServer((req, res) => {
   handle(req, res).catch(() => send(res, 500, { error: "internal_error" }));
 });
 server.listen(PORT, "0.0.0.0", () => process.stdout.write(`SilverHash API listening on ${PORT}\n`));
+
+if (miningEmissionsEnabled) {
+  const stopEmissions = createEmissionService().start({ intervalMs: MINING_EMISSIONS_INTERVAL_MS });
+  process.on("SIGTERM", stopEmissions);
+  process.on("SIGINT", stopEmissions);
+  process.stdout.write(`mining rewards enabled: every ${MINING_EMISSIONS_INTERVAL_MS}ms, pool fee ${MINING_POOL_FEE_PCT}%\n`);
+}
 
 if (depositWatcherEnabled) {
   const stopDepositWatcher = createDepositWatcher().start({ intervalMs: DEPOSIT_WATCHER_INTERVAL_MS });

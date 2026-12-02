@@ -121,6 +121,14 @@ export function createSupabaseDb({ url = null, serviceKey = null, timeoutMs = 12
       return Array.isArray(rows) ? rows : [];
     },
 
+    /** Every active contract across the platform — the emission run's input. */
+    async listActiveContractsAll() {
+      const rows = await request(
+        "/mining_contracts?status=eq.active&select=id,user_id,offer_id,name,hashrate,hashrate_unit,starts_at,ends_at&order=created_at.asc"
+      );
+      return Array.isArray(rows) ? rows : [];
+    },
+
     async listPayoutsSince(userId, sinceIso) {
       const rows = await request(
         `/payouts?user_id=eq.${encode(userId)}&created_at=gte.${encode(sinceIso)}&select=id,amount_ltc,status,created_at`

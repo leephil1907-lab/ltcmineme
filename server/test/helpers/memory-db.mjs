@@ -84,6 +84,20 @@ export function createMemoryDb({ wallets = [] } = {}) {
         .filter((c) => c.user_id === userId && c.status === "active")
         .map((c) => ({ id: c.id, offer_id: c.offer_id ?? null, name: c.name, status: c.status }));
     },
+    async listActiveContractsAll() {
+      return [...contracts.values()]
+        .filter((c) => c.status === "active")
+        .map((c) => ({
+          id: c.id,
+          user_id: c.user_id,
+          offer_id: c.offer_id ?? null,
+          name: c.name,
+          hashrate: c.hashrate,
+          hashrate_unit: c.hashrate_unit ?? "GH/s",
+          starts_at: c.starts_at ?? null,
+          ends_at: c.ends_at ?? null
+        }));
+    },
     async listPayoutsSince(userId, sinceIso) {
       const since = new Date(sinceIso).getTime();
       return [...payouts.values()]
