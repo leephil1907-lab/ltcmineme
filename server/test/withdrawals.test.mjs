@@ -171,6 +171,24 @@ test("a withdrawal holds the balance and the node sends it", async () => {
   assert.equal(summary.history[0].status, "broadcasting");
 });
 
+test("manual approval dispatches a held payout once with a recoverable wallet comment", async () => {
+  const node = fakeNode();
+  const { db, service } = await setup({ node, fundLtc: 1, dailyWithdrawal: 0.05, autoSend: false });
+  const held = await service.request({ userId: USER_ID, amountLtc: 0.02, address: ADDRESS });
+  assert.equal(held.sent, false);
+  assert.equal(held.payout.status, "requested");
+
+  const approved = await service.approve(held.payout.id, "admin-user");
+  assert.equal(approved.payout.status, "broadcasting");
+  assert.equal(approved.payout.txid, "txid-1");
+  assert.equal(node.sent.length, 1);
+  assert.ok(db.audits.some((event) => event.action === "payout.broadcast"));
+
+  const replay = await service.approve(held.payout.id, "admin-user");
+  assert.equal(replay.replayed, true);
+  assert.equal(node.sent.length, 1, "retry does not send a second payment");
+});
+
 test("broadcast payouts become confirmed only after three chain confirmations", async () => {
   const node = fakeNode({ confirmations: 2 });
   const { db, service } = await setup({ node, fundLtc: 1, dailyWithdrawal: 0.05 });
