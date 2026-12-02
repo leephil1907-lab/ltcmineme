@@ -1,5 +1,4 @@
-// Fees & loyalty — built only from published product policy constants
-// (engine/policy.ts) and honest payment state. No invented prices.
+// Pricing and loyalty — uses published policy values and current payment availability.
 import { ArrowRight, CreditCard, Landmark, Percent, Receipt, Sparkles, Wallet } from 'lucide-react';
 import { LOYALTY_TIERS } from '../../engine/policy';
 import { Faq, MLink, RiskNotice, SectionHead, StatusPill, usePageMeta } from '../../components/marketing';
@@ -26,14 +25,14 @@ const FAQ = [
 export default function Pricing() {
   usePageMeta(
     'Fees, loyalty tiers and billing',
-    'The SilverHash fee model published before purchase: plan price, maintenance cost, loyalty discounts and payment status. No hidden charges.',
+    'Understand mining plan prices, maintenance costs, loyalty discounts and payment availability before you buy.',
   );
 
   return (
     <>
       <section className="sh-page-hero">
         <div className="sh-wrap">
-          <span className="sh-eyebrow">Pricing &amp; rewards</span>
+          <span className="sh-eyebrow">Simple, transparent pricing</span>
           <h1 className="sh-h1">Clear pricing. No hidden charges</h1>
           <p className="sh-lede">
             Every available plan will show its upfront price, daily maintenance cost and any eligible loyalty discount before checkout.
@@ -49,7 +48,7 @@ export default function Pricing() {
       <section className="sh-band">
         <div className="sh-wrap">
           <SectionHead
-            eyebrow="Fee model"
+            eyebrow="How pricing works"
             title="Two components, no hidden charges"
             desc="Both are disclosed on each plan card before purchase. Nothing is charged while payments remain disconnected."
           />
@@ -60,18 +59,18 @@ export default function Pricing() {
               </thead>
               <tbody>
                 <tr>
-                  <td data-label="Component" className="lead">Contract price</td>
-                  <td data-label="How it works">One-time price for the allocated hashrate share over the plan term, set per plan by the SilverHash.</td>
+                  <td data-label="Component" className="lead">Plan price</td>
+                  <td data-label="How it works">One-time price for the mining power and duration included in the plan.</td>
                   <td data-label="Published where">Each plan card, before purchase</td>
                 </tr>
                 <tr>
-                  <td data-label="Component" className="lead">Maintenance fee</td>
-                  <td data-label="How it works">Recurring fee per GH/s per day covering hosting, power and operations, charged against the plan&apos;s published rate.</td>
+                  <td data-label="Component" className="lead">Daily maintenance</td>
+                  <td data-label="How it works">Daily cost per GH/s for hosting and electricity, shown before purchase.</td>
                   <td data-label="Published where">Each plan card, before purchase</td>
                 </tr>
                 <tr>
                   <td data-label="Component" className="lead">Loyalty discount</td>
-                  <td data-label="How it works">Maintenance discount per the schedule below, earned by cumulative allocated hashrate.</td>
+                  <td data-label="How it works">Maintenance discount based on the total mining power on your active plans.</td>
                   <td data-label="Published where">This page + your console</td>
                 </tr>
               </tbody>
@@ -90,7 +89,7 @@ export default function Pricing() {
           <SectionHead
             eyebrow="Loyalty schedule"
             title="Discounts measured, never preset"
-            desc="These are the platform's published policy constants. Your tier is computed from real cumulative allocated hashrate on your account."
+            desc="These are the platform's published policy constants. Your loyalty level is based on the combined mining power of your active plans."
           />
           <div className="sh-table-wrap">
             <table className="sh-table">
@@ -171,8 +170,7 @@ export default function Pricing() {
           <div className="sh-cta">
             <h2 className="sh-h2">See the structure before you spend anything</h2>
             <p>
-              Browse the published contract inventory, or run your own assumptions through the
-              estimate model first.
+              See which mining plans are available, or estimate potential rewards before choosing.
             </p>
             <div className="sh-hero-cta" style={{ marginTop: 4, justifyContent: 'center' }}>
               <MLink to="/mining-plans" className="btn primary">View mining plans</MLink>
