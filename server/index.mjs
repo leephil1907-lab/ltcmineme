@@ -715,6 +715,10 @@ if (miningEmissionsEnabled) {
   process.stdout.write(`mining rewards enabled: every ${MINING_EMISSIONS_INTERVAL_MS}ms, pool fee ${MINING_POOL_FEE_PCT}%\n`);
 }
 
+const stopPayoutReconciliation = startPayoutReconciliation();
+process.on("SIGTERM", stopPayoutReconciliation);
+process.on("SIGINT", stopPayoutReconciliation);
+
 if (depositWatcherEnabled) {
   const stopDepositWatcher = createDepositWatcher().start({ intervalMs: DEPOSIT_WATCHER_INTERVAL_MS });
   process.on("SIGTERM", stopDepositWatcher);
