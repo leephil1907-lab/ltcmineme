@@ -77,6 +77,27 @@ export function useAccountData() {
   const reload = useCallback(() => setTick((n) => n + 1), []);
 
   useEffect(() => {
+    if (!auth.ready || !token) return;
+    let timer: number | undefined;
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') setTick((n) => n + 1);
+    };
+    const start = () => {
+      if (timer !== undefined) window.clearInterval(timer);
+      if (document.visibilityState === 'visible') {
+        setTick((n) => n + 1);
+        timer = window.setInterval(refreshWhenVisible, 60_000);
+      }
+    };
+    document.addEventListener('visibilitychange', start);
+    start();
+    return () => {
+      document.removeEventListener('visibilitychange', start);
+      if (timer !== undefined) window.clearInterval(timer);
+    };
+  }, [auth.ready, token]);
+
+  useEffect(() => {
     const sb = getSupabase();
     if (!auth.ready) return;
     if (!token || !sb) {

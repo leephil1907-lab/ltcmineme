@@ -47,7 +47,7 @@ export function getSupabase(): SupabaseClient | null {
   if (!cfg) { clientFailed = true; return null; }
   client = createClient(cfg.url, cfg.key, {
     auth: {
-      flowType: 'pkce',
+      flowType: 'implicit',
       persistSession: true,
       autoRefreshToken: true,
       detectSessionInUrl: true,
@@ -124,7 +124,7 @@ export function mapAuthError(error: { message?: string; status?: number } | null
   if (m.includes('password should be different')) return 'The new password must differ from the one you last used.';
   if (m.includes('at least 6 characters')) return 'Password must be at least 6 characters.';
   if (m.includes('pkce') || m.includes('code verifier') || m.includes('otp_expired')) {
-    return 'This link is no longer valid — links can only be used once, in the browser that requested them, and they expire. Request a fresh email and try again.';
+    return 'This link is no longer valid or has already been used. Request a fresh email and try again.';
   }
   if (m.includes('session') || m.includes('jwt') || m.includes('token')) return 'Your session expired or this device is not signed in. Please sign in again.';
   if (m.includes('not found')) return 'We could not find an account matching that request.';

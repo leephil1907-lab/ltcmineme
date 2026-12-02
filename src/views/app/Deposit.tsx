@@ -145,6 +145,7 @@ export default function Deposit({ onTab }: { onTab: (t: 'payouts' | 'plans') => 
               {deposits.busy ? <Loader2 size={13} className="spin" /> : <RefreshCw size={13} />} Check now
             </button>
           </div>
+          {deposits.checkMessage && <div className="cn-note" role="status">{deposits.checkMessage}</div>}
 
           {overview.deposits.length === 0 ? (
             <div className="cn-empty">

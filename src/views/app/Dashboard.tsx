@@ -26,6 +26,7 @@ export default function Dashboard({ onTab }: { onTab: (t: Tab) => void }) {
   const ltc = acct.balance?.LTC ?? 0;
   const usdt = acct.balance?.USDT ?? 0;
   const plan = latestPlan(acct.plans);
+  const planEnded = Boolean(plan?.ends_at && new Date(plan.ends_at).getTime() < Date.now()) || plan?.status === 'completed';
   // What this contract earns per day, from the same rate the ledger credits use.
   const perDay = plan && rate.data ? plan.hashrate * rate.data.ltcPerGhPerDay : null;
   const { waiting, paid } = payoutTotals(acct.payouts);
@@ -60,7 +61,7 @@ export default function Dashboard({ onTab }: { onTab: (t: Tab) => void }) {
             </b>
           </div>
           <div className="cn-tile">
-            <span>Pending</span>
+            <span>Withdrawing</span>
             <b>{LTC(waiting)}</b>
           </div>
           <div className="cn-tile">
@@ -129,15 +130,17 @@ export default function Dashboard({ onTab }: { onTab: (t: Tab) => void }) {
                   {formatNumber(plan.hashrate, 2)} {plan.hashrate_unit}
                   {plan.ends_at ? ` · ends ${new Date(plan.ends_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}` : ''}
                 </div>
-                <div className="cn-sub" style={{ marginTop: 2, color: 'var(--emerald)' }}>
-                  {perDay != null
-                    ? `≈ ${perDay.toFixed(8)} LTC a day at today's network`
-                    : 'Reading the current network rate…'}
+                <div className="cn-sub" style={{ marginTop: 2, color: planEnded ? 'var(--soft)' : 'var(--emerald)' }}>
+                  {planEnded
+                    ? 'This plan finished — add hashrate to keep earning.'
+                    : perDay != null
+                      ? `≈ ${perDay.toFixed(8)} LTC a day at today's network`
+                      : 'Reading the current network rate…'}
                 </div>
               </div>
-              <span className={`cn-chip ${plan.status === 'active' ? 'good' : 'warn'}`}>
+              <span className={`cn-chip ${planEnded ? '' : plan.status === 'active' ? 'good' : 'warn'}`}>
                 <span className="led" />
-                {plan.status === 'active' ? 'Mining now' : plan.status}
+                {planEnded ? 'Ended' : plan.status === 'active' ? 'Mining now' : plan.status}
               </span>
             </div>
 

@@ -41,10 +41,10 @@ export interface DepositOverview {
 const MESSAGES: Record<string, string> = {
   deposits_not_configured: 'Funding is not enabled on this deployment yet.',
   deposits_not_open:
-    'Deposits are closed right now: the Litecoin node is not connected, so no address can be issued. Nothing has been lost — try again shortly.',
+    'Deposits are closed right now because automatic monitoring is not ready. No new address can be issued yet.',
   address_generation_failed: 'The node could not issue an address. Try again in a moment.',
   deposit_watcher_not_configured:
-    'Automatic checking is not switched on, so deposits are credited on the platform’s regular pass.',
+    'Automatic deposit monitoring is not enabled. New deposit addresses are unavailable until it is ready.',
   rate_limited: 'Too many attempts in a short time. Wait a minute and try again.',
   authentication_required: 'Your session expired. Sign in again.',
 };
@@ -81,9 +81,24 @@ export function useDeposits() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [checkMessage, setCheckMessage] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
 
   const reload = useCallback(() => setTick((n) => n + 1), []);
+  const hasPending = Boolean(overview?.deposits.some((d) => d.status === 'detected' || d.status === 'confirming'));
+
+  useEffect(() => {
+    if (!token || !hasPending) return;
+    const poll = () => {
+      if (document.visibilityState === 'visible') setTick((n) => n + 1);
+    };
+    const timer = window.setInterval(poll, 30_000);
+    document.addEventListener('visibilitychange', poll);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', poll);
+    };
+  }, [token, hasPending]);
 
   useEffect(() => {
     if (!auth.ready) return;
@@ -119,8 +134,16 @@ export function useDeposits() {
     if (!token || busy) return;
     setBusy(true);
     setError(null);
+    setCheckMessage(null);
     try {
-      await call('/api/v1/deposits/check', token, { method: 'POST' });
+      const result = await call<Record<string, unknown>>('/api/v1/deposits/check', token, { method: 'POST' });
+      const detected = Number(result.detected || 0);
+      const confirming = Number(result.confirming || 0);
+      const confirmed = Number(result.confirmed || 0);
+      const waiting = detected + confirming;
+      setCheckMessage(waiting || confirmed
+        ? `Checked just now — ${confirmed} confirmed, ${waiting} still waiting.`
+        : 'Checked just now — no new payments.');
       reload();
     } catch (err) {
       setError(err instanceof PurchaseFailure ? describeDepositError(err.code, err.message) : 'The check could not run.');
@@ -129,5 +152,5 @@ export function useDeposits() {
     }
   }, [token, busy, reload]);
 
-  return { overview, error, loading, busy, reload, createAddress, checkNow, token };
+  return { overview, error, loading, busy, checkMessage, reload, createAddress, checkNow, token };
 }

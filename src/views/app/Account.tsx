@@ -7,6 +7,7 @@ export default function Account({ onSignOut }: { onSignOut: () => void }) {
   const acct = useAccountData();
   const plan = latestPlan(acct.plans);
   const email = acct.user?.email ?? '—';
+  const displayName = typeof acct.user?.user_metadata?.display_name === 'string' ? acct.user.user_metadata.display_name : '—';
   const confirmed = Boolean(acct.user?.email_confirmed_at);
 
   return (
@@ -19,11 +20,11 @@ export default function Account({ onSignOut }: { onSignOut: () => void }) {
       <div className="cn-card tight">
         <div className="cn-row" style={{ border: 0, padding: 0 }}>
           <span className="cn-row-icon" style={{ color: 'var(--cyan)' }}>
-            {(email[0] ?? '?').toUpperCase()}
+            {(displayName !== '—' ? displayName[0] : email[0] ?? '?').toUpperCase()}
           </span>
           <span className="cn-row-main">
-            <b>{email}</b>
-            <small>Signed in</small>
+            <b>{displayName}</b>
+            <small>{email}</small>
           </span>
           <span className={`cn-chip ${confirmed ? 'good' : 'warn'}`}>
             {confirmed ? 'Email confirmed' : 'Not confirmed'}

@@ -35,7 +35,8 @@ export default function Workspace({ tab, onTab, user, notice, onNoticeDismiss, o
   onNoticeDismiss: () => void;
   onSignOut: () => void;
 }) {
-  const title = useMemo(() => (tab === 'dashboard' ? greeting() : TABS.find((t) => t.id === tab)?.label ?? ''), [tab]);
+  const displayName = typeof user?.user_metadata?.display_name === 'string' ? user.user_metadata.display_name.trim() : '';
+  const title = useMemo(() => (tab === 'dashboard' ? `${greeting()}${displayName ? `, ${displayName.split(' ')[0]}` : ''}` : TABS.find((t) => t.id === tab)?.label ?? ''), [tab, displayName]);
 
   // An unconfirmed address cannot buy or withdraw, so say it plainly and offer
   // the resend right there instead of failing at checkout.
@@ -63,7 +64,7 @@ export default function Workspace({ tab, onTab, user, notice, onNoticeDismiss, o
           <BrandMark size={34} />
           <div className="cn-top-title">
             <b>{title}</b>
-            <small>{user?.email ?? 'Your Litecoin account'}</small>
+            <small>{displayName || user?.email || 'Your Litecoin account'}</small>
           </div>
           <div className="cn-top-actions">
             <ThemeToggle />

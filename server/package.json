@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node index.mjs",
-    "check": "node --check index.mjs && node --check db.mjs && node --check providers/litecoin-core.mjs && node --check providers/pool-api.mjs && node --check deposits/watcher.mjs && node --check contracts/purchase.mjs && node --check stub/ltc-node.mjs",
+    "check": "node --check index.mjs && node --check db.mjs && node --check providers/litecoin-core.mjs && node --check providers/pool-api.mjs && node --check deposits/watcher.mjs && node --check deposits/intake.mjs && node --check payouts/withdraw.mjs && node --check contracts/purchase.mjs && node --check stub/ltc-node.mjs",
     "test": "node --test test/*.test.mjs",
     "stub:node": "node stub/ltc-node.mjs"
   }

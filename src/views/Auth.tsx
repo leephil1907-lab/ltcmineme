@@ -2,7 +2,7 @@
 // Real authentication against the platform database — no demo accounts,
 // no pre-approved sessions. When the deployment lacks Supabase credentials
 // every page says so honestly instead of pretending.
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import {
   resendConfirmation, requestPasswordReset, signInWithPassword,
   signUpWithEmail, updatePassword,
@@ -50,6 +50,14 @@ export function LoginView({ onDone, configured, banner }: ViewProps & { banner?:
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [needsResend, setNeedsResend] = useState(false);
+  const [resendBusy, setResendBusy] = useState(false);
+  const [resendCooldown, setResendCooldown] = useState(0);
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = window.setInterval(() => setResendCooldown((n) => Math.max(0, n - 1)), 1000);
+    return () => window.clearInterval(timer);
+  }, [resendCooldown]);
   if (!configured) return <NotConfigured />;
 
   const submit = async (e: FormEvent) => {
@@ -58,7 +66,21 @@ export function LoginView({ onDone, configured, banner }: ViewProps & { banner?:
     setBusy(true); setError(null);
     const r = await signInWithPassword(email, password);
     setBusy(false);
-    if (r.ok) onDone(); else setError(r.error);
+    if (r.ok) onDone(); else { setError(r.error); setNeedsResend(Boolean(r.error?.toLowerCase().includes('not confirmed'))); }
+  };
+
+  const resend = async () => {
+    if (!email.trim() || resendBusy || resendCooldown > 0) return;
+    setResendBusy(true);
+    const result = await resendConfirmation(email);
+    setResendBusy(false);
+    if (result.ok) {
+      setError('Confirmation email sent. Check your inbox and spam folder.');
+      setResendCooldown(60);
+      setNeedsResend(false);
+    } else {
+      setError(result.error);
+    }
   };
 
   return (
@@ -80,6 +102,11 @@ export function LoginView({ onDone, configured, banner }: ViewProps & { banner?:
             value={password} onChange={e => setPassword(e.target.value)} placeholder="Your password" />
         </div>
         {error && <div className="auth-error" role="alert">{error}</div>}
+        {needsResend && (
+          <button className="btn secondary block" type="button" onClick={() => void resend()} disabled={resendBusy || resendCooldown > 0 || !email.trim()}>
+            {resendBusy ? 'Sending…' : resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend confirmation email'}
+          </button>
+        )}
         <button className="btn primary block" type="submit" disabled={busy}>
           {busy ? 'Signing in…' : 'Sign in'}
         </button>
@@ -104,6 +131,12 @@ export function SignupView({ onDone, configured }: ViewProps) {
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [resendMsg, setResendMsg] = useState<string | null>(null);
   const [resendBusy, setResendBusy] = useState(false);
+  const [resendCooldown, setResendCooldown] = useState(0);
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = window.setInterval(() => setResendCooldown((n) => Math.max(0, n - 1)), 1000);
+    return () => window.clearInterval(timer);
+  }, [resendCooldown]);
   if (!configured) return <NotConfigured />;
 
   const submit = async (e: FormEvent) => {
@@ -121,11 +154,12 @@ export function SignupView({ onDone, configured }: ViewProps) {
   };
 
   const resend = async () => {
-    if (!sentTo) return;
+    if (!sentTo || resendBusy || resendCooldown > 0) return;
     setResendBusy(true); setResendMsg(null);
     const r = await resendConfirmation(sentTo);
     setResendBusy(false);
     setResendMsg(r.ok ? 'Confirmation email sent again — check your inbox (and spam folder).' : r.error);
+    if (r.ok) setResendCooldown(60);
   };
 
   if (sentTo) {
@@ -143,8 +177,8 @@ export function SignupView({ onDone, configured }: ViewProps) {
           repeated requests within a short window may be delayed.
         </div>
         {resendMsg && <div className="auth-error" role="status">{resendMsg}</div>}
-        <button className="btn secondary block" type="button" onClick={resend} disabled={resendBusy}>
-          {resendBusy ? 'Sending…' : 'Resend confirmation email'}
+        <button className="btn secondary block" type="button" onClick={resend} disabled={resendBusy || resendCooldown > 0}>
+          {resendBusy ? 'Sending…' : resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend confirmation email'}
         </button>
       </AuthShell>
     );

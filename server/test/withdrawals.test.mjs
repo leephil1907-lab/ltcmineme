@@ -17,10 +17,12 @@ const ADDRESS = "ltc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh";
 const OTHER_ADDRESS = "LdP8Qox1VAhCzLJNqrr74YovaWYyNBUWvL";
 
 /** A node stub: addresses valid unless listed, sends succeed unless told otherwise. */
-function fakeNode({ invalid = [], sendFails = false } = {}) {
+function fakeNode({ invalid = [], sendFails = false, confirmations = 0 } = {}) {
   const sent = [];
+  let currentConfirmations = confirmations;
   const rpc = async (method, params = []) => {
     if (method === "validateaddress") return { isvalid: !invalid.includes(params[0]) };
+    if (method === "gettransaction") return { confirmations: currentConfirmations };
     if (method === "sendtoaddress") {
       if (sendFails) throw new Error("insufficient funds in the node wallet");
       sent.push({ address: params[0], amount: params[1] });
@@ -28,7 +30,7 @@ function fakeNode({ invalid = [], sendFails = false } = {}) {
     }
     throw new Error(`unexpected rpc ${method}`);
   };
-  return { rpc, sent };
+  return { rpc, sent, setConfirmations(value) { currentConfirmations = value; } };
 }
 
 async function setup({
@@ -168,6 +170,42 @@ test("a withdrawal holds the balance and the node sends it", async () => {
   assert.equal(summary.remainingTodayLtc, 0.03);
   assert.equal(summary.history.length, 1);
   assert.equal(summary.history[0].status, "broadcasting");
+});
+
+test("manual approval dispatches a held payout once with a recoverable wallet comment", async () => {
+  const node = fakeNode();
+  const { db, service } = await setup({ node, fundLtc: 1, dailyWithdrawal: 0.05, autoSend: false });
+  const held = await service.request({ userId: USER_ID, amountLtc: 0.02, address: ADDRESS });
+  assert.equal(held.sent, false);
+  assert.equal(held.payout.status, "requested");
+
+  const approved = await service.approve(held.payout.id, "admin-user");
+  assert.equal(approved.payout.status, "broadcasting");
+  assert.equal(approved.payout.txid, "txid-1");
+  assert.equal(node.sent.length, 1);
+  assert.ok(db.audits.some((event) => event.action === "payout.broadcast"));
+
+  const replay = await service.approve(held.payout.id, "admin-user");
+  assert.equal(replay.replayed, true);
+  assert.equal(node.sent.length, 1, "retry does not send a second payment");
+});
+
+test("broadcast payouts become confirmed only after three chain confirmations", async () => {
+  const node = fakeNode({ confirmations: 2 });
+  const { db, service } = await setup({ node, fundLtc: 1, dailyWithdrawal: 0.05 });
+  const sent = await service.request({ userId: USER_ID, amountLtc: 0.02, address: ADDRESS });
+  assert.equal(sent.payout.status, "broadcasting");
+
+  const first = await service.reconcileBroadcasts();
+  assert.equal(first.pending, 1);
+  assert.equal((await service.summary(USER_ID)).history[0].status, "broadcasting");
+
+  node.setConfirmations(3);
+  const second = await service.reconcileBroadcasts();
+  assert.equal(second.confirmed, 1);
+  assert.equal((await service.summary(USER_ID)).history[0].status, "confirmed");
+  assert.ok(db.audits.some((event) => event.action === "payout.confirmed"));
+  assert.equal((await service.reconcileBroadcasts()).confirmed, 0, "confirmed payouts are not reprocessed");
 });
 
 test("the allowance is a daily total, not per request", async () => {

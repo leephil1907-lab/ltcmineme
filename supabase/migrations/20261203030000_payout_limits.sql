@@ -21,6 +21,5 @@ alter table public.mining_contracts
 create index if not exists mining_contracts_offer_idx
   on public.mining_contracts(user_id, offer_id);
 
--- Withdrawal history is read per customer, newest first.
-create index if not exists payouts_user_created_idx
-  on public.payouts(user_id, created_at desc);
+create index if not exists mining_contracts_offer_id_idx
+  on public.mining_contracts(offer_id);
