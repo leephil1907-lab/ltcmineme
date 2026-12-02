@@ -2,14 +2,14 @@ import { Badge, EmptyState, KeyValue, Panel } from '../components/ui';
 import { DISCLOSURES } from '../engine/policy';
 
 const RECORD_FIELDS = [
-  ['Pool identity', 'The exact pool endpoint your capacity submits to, with its operator and location.'],
-  ['Worker identity', 'Worker ID and configuration actually used by your allocated capacity.'],
-  ['Pool-side hashrate', 'Measured submissions attributed to your allocation — not contractual promises.'],
+  ['Mining pool', 'The pool used by the mining equipment, including its operator and location.'],
+  ['Worker details', 'The equipment identifier and configuration used for your mining activity.'],
+  ['Measured mining power', 'Mining power measured by the pool, not just the amount advertised in a plan.'],
   ['Share acceptance', 'Accepted vs rejected shares with the acceptance ratio, measured over the reporting window.'],
   ['Uptime', 'Measured availability of your allocated capacity, with incident notes.'],
   ['Distributions', 'Every reward event with date, amount and the blockchain transaction that carried it.'],
   ['Transaction references', 'Chain txIDs that verify each distribution — displayed as verified only after matching against synchronized node data.'],
-  ['Facility assignment', 'The registry-listed facility hosting your capacity, with its verification status.'],
+  ['Mining location', 'The verified location hosting the equipment.'],
 ];
 
 export default function ProofMining() {
@@ -53,7 +53,7 @@ export default function ProofMining() {
         <Panel title="How verification works" sub="How a reference earns the word 'verified'">
           <ul className="check-list">
             <li>The transaction exists on Litecoin mainnet at the referenced height</li>
-            <li>Output amount matches the ledger-recorded distribution exactly</li>
+            <li>The Litecoin amount matches the recorded reward payment</li>
             <li>Recipient address matches the customer's whitelisted or reward address</li>
             <li>Verification runs against a synchronized node — public explorer agreement is supporting evidence, not the standard</li>
             <li>Failed or absent matches display as <b>unverified</b> with the reason, never silently dropped</li>
