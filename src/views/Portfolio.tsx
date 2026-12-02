@@ -23,32 +23,32 @@ export default function Portfolio() {
           <strong className="stat-value num">—</strong><div className="stat-bottom"><span className="stat-detail">needs live pool data</span></div></div>
       </div>
 
-      <Panel title="Your mining performance" sub="What this page shows once you hold contracts" action={<PieChart size={15} className="muted" />}>
+      <Panel title="Your mining performance" sub="Your active mining plans and their performance" action={<PieChart size={15} className="muted" />}>
         <EmptyState
           title="No active plans yet"
           desc="When you activate a mining plan, this page will show its mining power, progress, reward history and renewal date. All figures will come from your account activity."
         />
         <div className="hr" />
-        <KeyValue k="Allocation visualisation" v={<span className="muted">ready — awaits contract data</span>} />
-        <KeyValue k="Health & efficiency ranking" v={<span className="muted">methodology published (see Proof of Mining)</span>} />
+        <KeyValue k="Allocation visualisation" v={<span className="muted">Shown when a plan is active</span>} />
+        <KeyValue k="Health & efficiency ranking" v={<span className="muted">Shown when mining begins</span>} />
         <KeyValue k="Expiration calendar" v={<span className="muted">ready — awaits contract data</span>} />
-        <KeyValue k="Growth history" v={<span className="muted">ledger-derived once rewards post</span>} />
+        <KeyValue k="Growth history" v={<span className="muted">Shown when rewards are recorded</span>} />
       </Panel>
 
       <Panel title="What activates this page" sub="The dependency chain, in order">
         <div className="rule-row" style={{ borderTop: 0 }}>
           <span className="led" />
-          <div className="rule-body"><b>1 · Database gate</b><p>Production database with core schema + immutable ledger. All migrations applied and verified; row-level security enforced and posting behavior smoke-tested.</p></div>
+          <div className="rule-body"><b>1 · Account setup</b><p>Your account keeps your plan details and activity in one place.</p></div>
           <Badge tone="good">applied</Badge>
         </div>
         <div className="rule-row">
           <span className="led" />
-          <div className="rule-body"><b>2 · Pool integration</b><p>Verified pool API streams worker-level hashrate and rewards into the ledger.</p></div>
+          <div className="rule-body"><b>2 · Mining activity</b><p>When mining is available, measured mining power and reward information will appear here.</p></div>
           <Badge tone="warn">not configured</Badge>
         </div>
         <div className="rule-row">
           <span className="led" />
-          <div className="rule-body"><b>3 · Accounts</b><p>Sign-up, authentication and contract purchase flow. Nothing can be bought until steps 1–2 exist, because a contract without real capacity behind it would be fiction.</p></div>
+          <div className="rule-body"><b>3 · Your rewards</b><p>Confirmed rewards and account transactions will be added to your history as they occur.</p></div>
           <Badge tone="warn">not configured</Badge>
         </div>
       </Panel>
