@@ -1068,3 +1068,30 @@ body{background:radial-gradient(1000px 520px at 80% -15%,rgba(184,198,210,.10),t
 @media (prefers-reduced-motion:reduce) {
   .theme-toggle { transition:none; }
 }
+
+/* ------------------------------------------------------------------ */
+/* Instrument panel — light theme coverage                             */
+/* The telemetry layer uses hardcoded dark surfaces for depth, so it   */
+/* needs explicit light values (tokens are already remapped above).    */
+/* ------------------------------------------------------------------ */
+:root[data-theme='light'] .sh-ticker { background:linear-gradient(180deg,#FFFFFF,#F5F8FC); border-color:#D8E1EB; }
+:root[data-theme='light'] .sh-ticker-item { border-color:#D8E1EB; }
+:root[data-theme='light'] .sh-ticker-k { color:#667D94; }
+:root[data-theme='light'] .sh-ticker-v { color:#172638; }
+:root[data-theme='light'] .sh-ticker-v.cyan { color:#234778; }
+:root[data-theme='light'] .sh-ticker-v.up { color:#24603C; }
+:root[data-theme='light'] .sh-ticker-v.down { color:#B42318; }
+:root[data-theme='light'] .sh-ticker-v.dim { color:#536A82; }
+:root[data-theme='light'] .sh-ticker-cap { color:#667D94; }
+:root[data-theme='light'] .sh-instrument { background:linear-gradient(180deg,#FFFFFF,#F7FAFD); border-color:#D8E1EB; }
+:root[data-theme='light'] .sh-instrument-head { background:#EDF2F8; border-color:#D8E1EB; }
+:root[data-theme='light'] .sh-instrument-title { color:#344B63; }
+:root[data-theme='light'] .sh-instrument-led { background:#345D9D; box-shadow:0 0 0 3px rgba(52,93,157,.16); }
+:root[data-theme='light'] .sh-instrument-foot { color:#667D94; border-color:#D8E1EB; }
+:root[data-theme='light'] .sh-readout { border-color:#D8E1EB; }
+:root[data-theme='light'] .sh-readout-k { color:#667D94; }
+:root[data-theme='light'] .sh-readout-v { color:#172638; }
+:root[data-theme='light'] .sh-readout-v.cyan { color:#234778; }
+:root[data-theme='light'] .sh-readout-v.up { color:#24603C; }
+:root[data-theme='light'] .sh-readout-v.down { color:#B42318; }
+:root[data-theme='light'] .sh-readout-h { color:#667D94; }

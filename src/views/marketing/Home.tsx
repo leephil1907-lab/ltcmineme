@@ -73,13 +73,13 @@ export default function Home() {
           <Ticker
             caption={`Live public feeds · ${price?.source ?? 'connecting'} / ${chain.data?.source ?? 'connecting'}`}
             items={[
-              { label: 'LTC/USD', value: price ? formatUsd(price.priceUsd) : '—', tone: 'cyan' },
-              { label: '24h', value: price ? formatSignedPct(change) : '—', tone: change >= 0 ? 'up' : 'down' },
-              { label: 'Difficulty', value: diff ? formatCompact(diff) : '—', title: diff ? diff.toLocaleString('en-US') : undefined },
-              { label: 'Network', value: netHash ? formatHashrate(netHash) : '—' },
-              { label: 'Block', value: chain.data ? `#${formatInt(chain.data.blockHeight)}` : '—' },
-              { label: 'Mempool', value: chain.data ? `${formatInt(chain.data.mempoolTx)} tx` : '—' },
-              { label: 'Retarget', value: chain.data?.nextRetargetEstimate ?? '—', tone: 'dim' },
+              { label: 'Litecoin price', value: price ? formatUsd(price.priceUsd) : '—', tone: 'cyan' },
+              { label: 'Last 24 hours', value: price ? formatSignedPct(change) : '—', tone: change >= 0 ? 'up' : 'down' },
+              { label: 'Mining difficulty', value: diff ? formatCompact(diff) : '—', title: diff ? diff.toLocaleString('en-US') : undefined },
+              { label: 'Total mining power', value: netHash ? formatHashrate(netHash) : '—' },
+              { label: 'Latest block', value: chain.data ? `#${formatInt(chain.data.blockHeight)}` : '—' },
+              { label: 'Waiting transfers', value: chain.data ? formatInt(chain.data.mempoolTx) : '—' },
+              { label: 'Difficulty change', value: chain.data?.nextRetargetEstimate ?? '—', tone: 'dim' },
             ]}
           />
         </div>
@@ -146,7 +146,7 @@ export default function Home() {
           </div>
           <div style={{ marginTop: 18 }}>
             <InstrumentPanel
-              title="Chain detail"
+              title="The network right now"
               status={
                 <StatusPill
                   tone={chain.status === 'live' ? 'operational' : 'pending'}
@@ -155,31 +155,31 @@ export default function Home() {
               }
               footer={
                 chain.data?.updatedAt
-                  ? `Last observation ${new Date(chain.data.updatedAt).toISOString().slice(11, 19)} UTC · source ${chain.data.source}`
-                  : 'Awaiting first observation from the chain source'
+                  ? `Updated ${new Date(chain.data.updatedAt).toISOString().slice(11, 19)} UTC · from ${chain.data.source}`
+                  : 'Waiting for the first reading'
               }
             >
               <div className="sh-readouts">
                 <Readout
-                  label="Mempool"
-                  value={chain.data ? `${formatInt(chain.data.mempoolTx)} tx` : '—'}
-                  hint={chain.data ? `${formatInt(chain.data.mempoolBytes)} bytes` : 'awaiting feed'}
+                  label="Transfers waiting"
+                  value={chain.data ? formatInt(chain.data.mempoolTx) : '—'}
+                  hint={chain.data ? `${formatInt(chain.data.mempoolBytes)} bytes in the queue` : 'waiting for data'}
                 />
                 <Readout
-                  label="Median fee 24h"
+                  label="Typical fee (24h)"
                   value={chain.data?.medianFeeUsd24h != null ? `$${chain.data.medianFeeUsd24h.toFixed(4)}` : '—'}
-                  hint="per transaction"
+                  hint="per transfer"
                 />
                 <Readout
-                  label="Full nodes"
+                  label="Public nodes"
                   value={chain.data?.nodes != null ? formatInt(chain.data.nodes) : '—'}
-                  hint="public estimate"
+                  hint="best estimate"
                 />
                 <Readout
                   label="Next difficulty"
                   value={chain.data?.nextDifficultyEstimate ? formatCompact(chain.data.nextDifficultyEstimate) : '—'}
                   tone="cyan"
-                  hint="adjusted estimate"
+                  hint="expected adjustment"
                 />
               </div>
             </InstrumentPanel>
