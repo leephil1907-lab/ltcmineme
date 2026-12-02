@@ -104,6 +104,20 @@ export function createMemoryDb({ wallets = [] } = {}) {
         .filter((p) => p.user_id === userId && new Date(p.created_at).getTime() >= since)
         .map((p) => ({ id: p.id, amount_ltc: p.amount_ltc, status: p.status, created_at: p.created_at }));
     },
+    async listPayoutsForAdmin(limit = 100) {
+      return [...payouts.values()].filter((p) => ["requested", "approved", "broadcasting"].includes(p.status)).slice(0, limit).map((p) => ({ ...p }));
+    },
+    async getPayout(id) {
+      const row = payouts.get(id);
+      return row ? { ...row } : null;
+    },
+    async claimPayout(id, actorUserId) {
+      const row = payouts.get(id);
+      if (!row || row.status !== "requested") return null;
+      const updated = { ...row, status: "approved", reviewed_by: actorUserId, reviewed_at: new Date().toISOString() };
+      payouts.set(id, updated);
+      return { ...updated };
+    },
     async listBroadcastingPayouts(limit = 250) {
       return [...payouts.values()].filter((p) => p.status === "broadcasting" && p.txid).slice(0, limit).map((p) => ({ ...p }));
     },
