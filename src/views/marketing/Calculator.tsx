@@ -41,7 +41,7 @@ function Field({ label, value, min, max, step, onChange, format }: {
 export default function Calculator() {
   usePageMeta(
     'Earnings calculator',
-    'Run your own assumptions through the SilverHash estimate model: live difficulty and price, your hashrate, uptime, term and power costs — with every exclusion listed.',
+    'Estimate potential Litecoin rewards using current network data and your chosen mining power, uptime, duration and running costs.',
   );
 
   const market = useLtcMarket();
@@ -105,10 +105,10 @@ export default function Calculator() {
     <>
       <section className="sh-page-hero">
         <div className="sh-wrap">
-          <span className="sh-eyebrow">Estimate model</span>
+          <span className="sh-eyebrow">Reward calculator</span>
           <h1 className="sh-h1">Run the numbers yourself</h1>
           <p className="sh-lede">
-            This is the same day-by-day model the platform reports with. Live difficulty and price
+            Use current Litecoin price and network difficulty as a starting point. Adjust the values to explore different outcomes.
             come from public feeds; hashrate, uptime, power and costs are yours. Every exclusion is
             listed under the result.
           </p>
@@ -122,7 +122,7 @@ export default function Calculator() {
               <div className="sh-panel-head"><Gauge size={13} /> Waiting on live network values</div>
               <div className="sh-panel-body">
                 <p className="sh-small" style={{ margin: 0 }}>
-                  The model needs a live LTC price and network difficulty to run. Both feeds are
+                  The calculator needs the latest Litecoin price and network difficulty. Both are
                   {market.status === 'error' || chain.status === 'error' ? ' currently erroring' : ' still connecting'}.
                   We will not substitute an invented value to make the calculator look complete.
                 </p>
@@ -152,7 +152,7 @@ export default function Calculator() {
                     onChange={setHashrateGh} format={v => `${formatInt(v)} GH/s`} />
                   <Field label="Uptime applied" value={uptime} min={80} max={100} step={0.5}
                     onChange={setUptime} format={v => `${v.toFixed(1)}%`} />
-                  <Field label="Contract term" value={days} min={30} max={365} step={5}
+                  <Field label="Mining period" value={days} min={30} max={365} step={5}
                     onChange={setDays} format={v => `${v} days`} />
                   <Field label="Maintenance per day" value={maintenance} min={0} max={20} step={0.05}
                     onChange={setMaintenance} format={v => formatUsd(v)} />
@@ -160,11 +160,11 @@ export default function Calculator() {
                     onChange={setPowerWatts} format={v => `${formatInt(v)} W`} />
                   <Field label="Electricity rate" value={electricity} min={0} max={0.4} step={0.005}
                     onChange={setElectricity} format={v => `$${v.toFixed(3)}/kWh`} />
-                  <Field label="Upfront contract price" value={upfront} min={0} max={20000} step={50}
+                  <Field label="Plan price" value={upfront} min={0} max={20000} step={50}
                     onChange={setUpfront} format={v => (v === 0 ? 'none' : formatUsd(v))} />
                 </div>
                 <div className="sh-panel-foot">
-                  Model inputs only. No plan prices exist to pre-fill — enter what you are comparing.
+                  Enter a plan price if you already have one. Leave it at zero to explore before choosing a plan.
                 </div>
               </div>
 
@@ -172,7 +172,7 @@ export default function Calculator() {
               <div style={{ display: 'grid', gap: 14 }}>
                 <div className="sh-panel">
                   <div className="sh-panel-head">
-                    <span style={{ display: 'inline-flex', gap: 7, alignItems: 'center' }}><Zap size={13} /> Result · {scenario} scenario</span>
+                    <span style={{ display: 'inline-flex', gap: 7, alignItems: 'center' }}><Zap size={13} /> Estimated result · {scenario} scenario</span>
                     <span style={{ textTransform: 'none', letterSpacing: 0, color: 'var(--sh-silver-500)' }}>estimate only</span>
                   </div>
                   <div className="sh-panel-body">
@@ -207,7 +207,7 @@ export default function Calculator() {
                     </div>
                   </div>
                   <div className="sh-panel-foot">
-                    Model output, not a quote. Actual rewards depend on conditions no model controls.
+                    This is an estimate, not a guaranteed return. Actual rewards change with network conditions and mining performance.
                   </div>
                 </div>
 
@@ -227,7 +227,7 @@ export default function Calculator() {
                         <span>Break-even</span>
                         <b>{breakEven >= 0 ? `day ${breakEven + 1}` : 'beyond term'}</b>
                       </div>
-                      <div className="sh-ledger-row total"><span>Risk-adjusted net (50/30/20)</span><b>{formatUsd(result!.riskAdjustedNetUsd)}</b></div>
+                      <div className="sh-ledger-row total"><span>Weighted estimated net</span><b>{formatUsd(result!.riskAdjustedNetUsd)}</b></div>
                     </div>
                   </div>
                   <div className="sh-panel-foot">
@@ -235,7 +235,7 @@ export default function Calculator() {
                   </div>
                 </div>
 
-                <RiskNotice title="Excluded from this model">
+                <RiskNotice title="What this estimate cannot predict">
                   Pool fees and variance, transaction and network fees, halving events, hardware
                   failure, and price drift beyond the selected scenario. Difficulty grows at the
                   published scenario rate. Do not treat any figure here as a payout promise.
@@ -243,7 +243,7 @@ export default function Calculator() {
 
                 <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                   <MLink to="/mining-plans" className="btn secondary">Compare published plans</MLink>
-                  <MLink to="/transparency" className="btn ghost">Model methodology <ArrowRight size={14} /></MLink>
+                  <MLink to="/transparency" className="btn ghost">How estimates are calculated <ArrowRight size={14} /></MLink>
                 </div>
               </div>
             </div>
@@ -253,7 +253,7 @@ export default function Calculator() {
 
       <section className="sh-band alt tight">
         <div className="sh-wrap mid">
-          <SectionHead eyebrow="Assumptions" title="What the model does, precisely" />
+          <SectionHead eyebrow="Assumptions" title="How this estimate works" />
           <ul className="sh-list">
             {(result?.assumptions ?? [
               `Block reward ${LTC_BLOCK_REWARD} LTC on 150-second blocks`,

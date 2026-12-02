@@ -1,4 +1,4 @@
-// Mining plans — renders only operator-published inventory from market_offers.
+// Mining plans — renders only SilverHash-published inventory from market_offers.
 // No plan, price or slot count is ever invented. When inventory is empty (or
 // the feed is not yet configured) the page stays in a designed empty state
 // rather than filling the grid with placeholders.
@@ -11,18 +11,18 @@ import { FlowRail } from '../../components/diagrams';
 
 /** Fields a published plan will carry — labels only, never fabricated values. */
 const PLAN_ANATOMY = [
-  { icon: <Tag size={15} />, title: 'Contract name', desc: 'Operator-defined label and tier for the allocation.' },
-  { icon: <Cpu size={15} />, title: 'Hashrate', desc: 'Allocated share in GH/s, reserved for the contract term.' },
-  { icon: <Timer size={15} />, title: 'Term', desc: 'Contract duration in days. Renewals follow the loyalty schedule.' },
-  { icon: <Receipt size={15} />, title: 'Contract price', desc: 'One-time price in USD, published before purchase.' },
-  { icon: <Ruler size={15} />, title: 'Maintenance', desc: 'Recurring cost per GH/s per day for hosting and power.' },
-  { icon: <PackageOpen size={15} />, title: 'Slots', desc: 'Remaining availability. Sold-out plans still show their terms.' },
+  { icon: <Tag size={15} />, title: 'Contract name', desc: 'The name and level of the mining plan.' },
+  { icon: <Cpu size={15} />, title: 'Hashrate', desc: 'The mining power assigned to your plan.' },
+  { icon: <Timer size={15} />, title: 'Term', desc: 'How long your plan runs.' },
+  { icon: <Receipt size={15} />, title: 'Plan price', desc: 'The upfront price, shown before checkout.' },
+  { icon: <Ruler size={15} />, title: 'Maintenance', desc: 'The daily cost for hosting and electricity.' },
+  { icon: <PackageOpen size={15} />, title: 'Slots', desc: 'How many plan spaces remain.' },
 ];
 
 export default function MiningPlans() {
   usePageMeta(
     'Mining plans',
-    'Published capacity, or nothing at all. SilverHash lists only operator-configured mining contracts, with prices and terms shown before purchase.',
+    'Find a mining plan that fits your goals. SilverHash lists only available mining contracts, with prices and terms shown before purchase.',
   );
 
   const offers = useFeed('offers.v1', fetchOffers, 300_000);
@@ -36,15 +36,13 @@ export default function MiningPlans() {
       <section className="sh-page-hero">
         <div className="sh-wrap">
           <span className="sh-eyebrow">Mining plans</span>
-          <h1 className="sh-h1">Published capacity, or nothing at all</h1>
+          <h1 className="sh-h1">Available plans, or nothing at all</h1>
           <p className="sh-lede">
-            Plans are drawn live from the platform&apos;s contract inventory. Only capacity an
-            operator has actually configured appears here — prices, terms and slot counts are never
-            fabricated, and nothing is purchasable until payments are enabled.
+            Browse the plans currently available. Each listing will show its mining power, duration, price and maintenance cost before you make a decision.
           </p>
           <div className="sh-page-hero-actions">
-            <StatusPill tone={configured ? 'operational' : 'pending'} label={configured ? 'Inventory feed connected' : 'No inventory published'} />
-            <StatusPill tone="pending" label="Purchases not enabled" />
+            <StatusPill tone={configured ? 'operational' : 'pending'} label={configured ? 'Plans updated' : 'No plans available yet'} />
+            <StatusPill tone="pending" label="Purchases unavailable" />
           </div>
         </div>
       </section>
@@ -70,9 +68,7 @@ export default function MiningPlans() {
                 <span className="sh-empty-icon" aria-hidden="true"><PackageOpen size={22} /></span>
                 <b>No mining plans are published yet</b>
                 <p>
-                  The contract inventory is genuinely empty: no operator has listed capacity, so
-                  there is nothing to show and nothing to buy. When real contracts are configured
-                  they appear here with their actual hashrate, term, price and slot count.
+                  There are no mining plans available at the moment. New plans will appear here when capacity, pricing and payment processing are ready.
                 </p>
                 <div className="sh-facts">
                   <span className="sh-fact">Plans published <b>0</b></span>
@@ -85,8 +81,7 @@ export default function MiningPlans() {
                 </div>
               </div>
               <p className="sh-small" style={{ marginTop: 14 }}>
-                An account is free today and reserves your place for when capacity and payments
-                activate. {offers.status === 'error' ? 'The inventory feed could not be reached on this visit.' : ''}
+                You can create an account now. We will show plan availability here as soon as purchases are ready. {offers.status === 'error' ? 'The inventory feed could not be reached on this visit.' : ''}
               </p>
             </>
           )}
@@ -156,7 +151,7 @@ export default function MiningPlans() {
           <SectionHead
             eyebrow="Plan anatomy"
             title="What a plan card will contain"
-            desc="Field definitions only — no values, because no capacity is published. This is what you will be able to compare, side by side."
+            desc="When plans become available, you will be able to compare mining power, duration, pricing and maintenance costs side by side."
           />
           <div className="sh-grid c3">
             {PLAN_ANATOMY.map(p => (
@@ -209,10 +204,10 @@ export default function MiningPlans() {
             <FlowRail
               label="Plan to payout"
               stages={[
-                { icon: <Tag size={16} />, title: 'Plan published', sub: 'Operator lists capacity', tone: 'pending' },
+                { icon: <Tag size={16} />, title: 'Plan available', sub: 'A plan is listed', tone: 'pending' },
                 { icon: <Receipt size={16} />, title: 'Terms shown', sub: 'Price, term, maintenance', tone: 'pending' },
-                { icon: <Cpu size={16} />, title: 'Hashrate allocated', sub: 'Reserved for the term', tone: 'pending' },
-                { icon: <Info size={16} />, title: 'Reported live', sub: 'Actual rewards in the ledger', tone: 'pending' },
+                { icon: <Cpu size={16} />, title: 'Mining power assigned', sub: 'Reserved for the term', tone: 'pending' },
+                { icon: <Info size={16} />, title: 'Rewards reported', sub: 'Actual rewards in the ledger', tone: 'pending' },
               ]}
               caption="Every stage here depends on a verified capacity provider. None is active today."
             />

@@ -11,7 +11,7 @@ const FAQ = [
   },
   {
     q: 'What do the displayed prices mean?',
-    a: "Plan prices come from the operator's published contract inventory. If a plan has no price published, no price is displayed — we never estimate or invent one.",
+    a: "Plan prices come from the published mining plans. If a plan has no price published, no price is displayed — we never estimate or invent one.",
   },
   {
     q: 'Are earnings guaranteed?',
@@ -19,26 +19,24 @@ const FAQ = [
   },
   {
     q: 'How are maintenance discounts applied?',
-    a: 'Discounts follow the loyalty schedule above and are computed from your real cumulative allocated hashrate — verified account state, never projections.',
+    a: 'Discounts follow the loyalty schedule above and are computed from your real cumulative mining power — verified account state, never projections.',
   },
 ];
 
 export default function Pricing() {
   usePageMeta(
     'Fees, loyalty tiers and billing',
-    'The SilverHash fee model published before purchase: contract price, maintenance fee, loyalty discounts and payment status. No hidden charges.',
+    'The SilverHash fee model published before purchase: plan price, maintenance cost, loyalty discounts and payment status. No hidden charges.',
   );
 
   return (
     <>
       <section className="sh-page-hero">
         <div className="sh-wrap">
-          <span className="sh-eyebrow">Fees &amp; loyalty</span>
-          <h1 className="sh-h1">The fee model, published before purchase</h1>
+          <span className="sh-eyebrow">Pricing &amp; rewards</span>
+          <h1 className="sh-h1">Clear pricing. No hidden charges</h1>
           <p className="sh-lede">
-            How a contract costs money is defined by published policy: a contract price and a
-            maintenance fee, plus a loyalty schedule earned on real allocated hashrate. Actual plan
-            prices appear only on published plans.
+            Every available plan will show its upfront price, daily maintenance cost and any eligible loyalty discount before checkout.
           </p>
           <div className="sh-page-hero-actions">
             <StatusPill tone="pending" label="Payments not enabled" />
@@ -63,7 +61,7 @@ export default function Pricing() {
               <tbody>
                 <tr>
                   <td data-label="Component" className="lead">Contract price</td>
-                  <td data-label="How it works">One-time price for the allocated hashrate share over the contract term, set per plan by the operator.</td>
+                  <td data-label="How it works">One-time price for the allocated hashrate share over the plan term, set per plan by the SilverHash.</td>
                   <td data-label="Published where">Each plan card, before purchase</td>
                 </tr>
                 <tr>
