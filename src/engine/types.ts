@@ -6,11 +6,9 @@
 // preview data until live integrations are connected and verified. Live data
 // must carry a source and timestamp before it is presented as real.
 
-export type AppRoute =
-  | 'command' | 'observatory' | 'facilities'
-  | 'intelligence' | 'strategy' | 'marketplace'
-  | 'portfolio' | 'wallet' | 'proof'
-  | 'achievements' | 'alerts' | 'settings';
+// The account app has four screens. Older hashes still resolve (see ALIASES in
+// App.tsx) so existing links keep working.
+export type AppRoute = 'dashboard' | 'plans' | 'payouts' | 'account';
 
 // ---- Legacy preview types (used by engine/contracts + integrations) ----
 export type ContractStatus = 'Active' | 'Completed' | 'Pending';

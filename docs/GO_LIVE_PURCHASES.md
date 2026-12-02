@@ -187,7 +187,7 @@ the account the API's balance endpoint reads when you choose USDT.
 
 ## 4. Buy it
 
-In the browser: sign in → **Marketplace** → the balance panel shows both
+In the browser: sign in → **Plans** → the balance panel shows both
 currencies (`1.00000000 LTC`, `500.00000000 USDT`) → **Buy** on the plan →
 quantity 1 → pick **LTC** or **USDT** under "Pay with" → **Confirm purchase**.
 

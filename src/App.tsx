@@ -4,10 +4,16 @@ import { ARRIVED_WITH_AUTH_LINK, signOutNow, useAuthEvents, useAuthState } from 
 import { MarketingShell, navigate } from './components/marketing';
 import { BrandMark } from './components/brand';
 
-const ROUTES: AppRoute[] = [
-  'command', 'observatory', 'facilities', 'intelligence', 'strategy', 'marketplace',
-  'portfolio', 'wallet', 'proof', 'achievements', 'alerts', 'settings',
-];
+const ROUTES: AppRoute[] = ['dashboard', 'plans', 'payouts', 'account'];
+
+// The console used to have twelve pages. Old links keep working: each hash
+// lands on the screen that now owns that job.
+const APP_ALIASES: Record<string, AppRoute> = {
+  command: 'dashboard', portfolio: 'dashboard', observatory: 'dashboard', facilities: 'dashboard',
+  intelligence: 'plans', strategy: 'plans', marketplace: 'plans',
+  wallet: 'payouts', proof: 'payouts',
+  achievements: 'account', alerts: 'account', settings: 'account',
+};
 
 const Home = lazy(() => import('./views/marketing/Home'));
 const HowItWorks = lazy(() => import('./views/marketing/HowItWorks'));
@@ -60,15 +66,18 @@ type View = { page: 'site' | 'app' | 'auth'; route: AppRoute; authMode: AuthMode
 function parseLocation(): View {
   const h = window.location.hash.replace(/^#\/?/, '');
   if (h.startsWith('app/')) {
-    const r = h.slice(4) as AppRoute;
-    return { page: 'app', route: ROUTES.includes(r) ? r : 'command', authMode: 'login', mktPage: 'home' };
+    const raw = h.slice(4).split(/[?/]/)[0];
+    const route = (ROUTES as string[]).includes(raw)
+      ? (raw as AppRoute)
+      : APP_ALIASES[raw] ?? 'dashboard';
+    return { page: 'app', route, authMode: 'login', mktPage: 'home' };
   }
   if ((AUTH_MODES as string[]).includes(h)) {
-    return { page: 'auth', route: 'command', authMode: h as AuthMode, mktPage: 'home' };
+    return { page: 'auth', route: 'dashboard', authMode: h as AuthMode, mktPage: 'home' };
   }
   const path = window.location.pathname.replace(/\/+$/, '') || '/';
   const mktPage = MARKETING_PATHS[path] ?? 'not-found';
-  return { page: 'site', route: 'command', authMode: 'login', mktPage };
+  return { page: 'site', route: 'dashboard', authMode: 'login', mktPage };
 }
 
 function go(hash: string) { window.location.hash = hash; }
@@ -100,7 +109,7 @@ export default function App() {
       const h = window.location.hash.replace(/^#\/?/, '');
       if (h === '' || h === 'login' || h === 'signup' || h.startsWith('access_token=')) {
         setConfirmedBanner(true);
-        go('/app/command');
+        go('/app/dashboard');
       }
     }
   });
@@ -126,7 +135,7 @@ export default function App() {
   if (view.page === 'auth') {
     const common = {
       configured: auth.configured,
-      onDone: () => { setConfirmedBanner(false); go(auth.session ? '/app/command' : '/login'); },
+      onDone: () => { setConfirmedBanner(false); go(auth.session ? '/app/dashboard' : '/login'); },
     };
     return <Suspense fallback={<PageLoader />}>
       {view.authMode === 'signup' && <SignupView {...common} />}
@@ -143,9 +152,8 @@ export default function App() {
         user={auth.user}
         notice={confirmedBanner ? 'Email confirmed — your account is active. Welcome to SilverHash.' : null}
         onNoticeDismiss={() => setConfirmedBanner(false)}
-        route={view.route}
-        onRoute={r => { go(`/app/${r}`); }}
-        onSite={() => { navigate('/'); }}
+        tab={view.route}
+        onTab={t => { go(`/app/${t}`); }}
         onSignOut={async () => {
           signingOut.current = true;
           setConfirmedBanner(false);
