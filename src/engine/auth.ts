@@ -47,7 +47,7 @@ export function getSupabase(): SupabaseClient | null {
   if (!cfg) { clientFailed = true; return null; }
   client = createClient(cfg.url, cfg.key, {
     auth: {
-      flowType: 'pkce',
+      flowType: 'implicit',
       persistSession: true,
       autoRefreshToken: true,
       detectSessionInUrl: true,
