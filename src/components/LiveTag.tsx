@@ -10,10 +10,10 @@ import type { FeedState } from '../engine/live';
  */
 export function LiveTag({ feed, source, compact = false }: { feed: FeedState<unknown>; source?: string; compact?: boolean }) {
   const color = feed.status === 'live'
-    ? (feed.fromCache ? '#e6bd75' : '#c6f24e')
+    ? (feed.fromCache ? '#F59E0B' : '#A3E635')
     : feed.status === 'connecting'
       ? 'var(--muted)'
-      : '#ff8f6b';
+      : '#EF4444';
   const label = feed.status === 'live'
     ? (feed.fromCache ? 'cached' : 'live')
     : feed.status === 'connecting'

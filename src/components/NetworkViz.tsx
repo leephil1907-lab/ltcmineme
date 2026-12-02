@@ -71,9 +71,9 @@ export function NetworkViz({ density = 26, className = '', seed = 'silverhash-ne
       for (const [a, b] of edges) {
         const na = nodes[a], nb = nodes[b];
         const grad = ctx.createLinearGradient(na.x, na.y, nb.x, nb.y);
-        grad.addColorStop(0, 'rgba(198,242,78,0.05)');
+        grad.addColorStop(0, 'rgba(163,230,53,0.05)');
         grad.addColorStop(0.5, 'rgba(61,220,151,0.12)');
-        grad.addColorStop(1, 'rgba(198,242,78,0.05)');
+        grad.addColorStop(1, 'rgba(163,230,53,0.05)');
         ctx.strokeStyle = grad;
         ctx.beginPath(); ctx.moveTo(na.x, na.y); ctx.lineTo(nb.x, nb.y); ctx.stroke();
       }
@@ -86,8 +86,8 @@ export function NetworkViz({ density = 26, className = '', seed = 'silverhash-ne
         const y = na.y + (nb.y - na.y) * p.t;
         ctx.beginPath();
         ctx.arc(x, y, p.size, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(198,242,78,0.85)';
-        ctx.shadowColor = 'rgba(198,242,78,0.6)';
+        ctx.fillStyle = 'rgba(163,230,53,0.85)';
+        ctx.shadowColor = 'rgba(163,230,53,0.6)';
         ctx.shadowBlur = 6;
         ctx.fill();
         ctx.shadowBlur = 0;

@@ -3,7 +3,7 @@ import { useMemo, useRef, useState } from 'react';
 /* ------------------------------------------------------------------ */
 /* Area chart with hover crosshair + tooltip                          */
 /* ------------------------------------------------------------------ */
-export function AreaChart({ data, labels, height = 190, color = '#c6f24e', valueFormat, xFormat }: {
+export function AreaChart({ data, labels, height = 190, color = '#A3E635', valueFormat, xFormat }: {
   data: number[]; labels?: string[]; height?: number; color?: string;
   valueFormat?: (v: number) => string; xFormat?: (i: number) => string;
 }) {
@@ -52,7 +52,7 @@ export function AreaChart({ data, labels, height = 190, color = '#c6f24e', value
         {hv && (
           <>
             <line x1={hv.x} x2={hv.x} y1="0" y2={H} stroke={color} strokeOpacity="0.4" strokeWidth="1" vectorEffect="non-scaling-stroke" />
-            <circle cx={hv.x} cy={hv.y} r="4" fill={color} stroke="#0a0e13" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+            <circle cx={hv.x} cy={hv.y} r="4" fill={color} stroke="#0B0F14" strokeWidth="2" vectorEffect="non-scaling-stroke" />
           </>
         )}
       </svg>
@@ -102,7 +102,7 @@ export function Donut({ slices, size = 168, thickness = 15, centerTitle, centerV
   return (
     <div className="donut-wrap">
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label="Allocation">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#1a232e" strokeWidth={thickness} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#233040" strokeWidth={thickness} />
         {slices.map(s => {
           const frac = s.value / total;
           const dash = `${frac * circ} ${circ}`;
@@ -124,7 +124,7 @@ export function Donut({ slices, size = 168, thickness = 15, centerTitle, centerV
 }
 
 /* ------------------------------------------------------------------ */
-export function Sparkline({ data, color = '#c6f24e', width = 130, height = 38 }: {
+export function Sparkline({ data, color = '#A3E635', width = 130, height = 38 }: {
   data: number[]; color?: string; width?: number; height?: number;
 }) {
   const mn = Math.min(...data), mx = Math.max(...data), span = mx - mn || 1;
@@ -146,8 +146,8 @@ export function ProgressRing({ pct, size = 92, stroke = 8, label, sub }: {
   return (
     <div className="ring-wrap">
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label ?? 'Progress'}>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#1a232e" strokeWidth={stroke} />
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#c6f24e" strokeWidth={stroke}
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#233040" strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#A3E635" strokeWidth={stroke}
           strokeDasharray={`${(clamped / 100) * circ} ${circ}`} strokeLinecap="round"
           transform={`rotate(-90 ${size / 2} ${size / 2})`} style={{ transition: 'stroke-dasharray .6s cubic-bezier(.2,.7,.2,1)' }} />
       </svg>
@@ -163,7 +163,7 @@ export function ProgressRing({ pct, size = 92, stroke = 8, label, sub }: {
 export function HeatStrip({ values, thresholds = [85, 95, 97.5], cellSize = 9 }: {
   values: number[]; thresholds?: number[]; cellSize?: number;
 }) {
-  const tone = (v: number) => v >= thresholds[2] ? '#3ddc97' : v >= thresholds[1] ? '#c6f24e' : v >= thresholds[0] ? '#e6bd75' : '#ff6b6b';
+  const tone = (v: number) => v >= thresholds[2] ? '#3ddc97' : v >= thresholds[1] ? '#A3E635' : v >= thresholds[0] ? '#F59E0B' : '#EF4444';
   return (
     <div className="heat-strip" style={{ gap: 2 }}>
       {values.map((v, i) => (

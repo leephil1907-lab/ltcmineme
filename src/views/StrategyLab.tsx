@@ -129,7 +129,7 @@ export default function StrategyLab() {
               <div className="strategy-compare">
                 {results.map(r => (
                   <button key={r.id} className="strategy-row"
-                    style={{ cursor: 'pointer', borderColor: sel === r.id ? 'rgba(198,242,78,.45)' : undefined, background: sel === r.id ? 'rgba(198,242,78,.04)' : undefined }}
+                    style={{ cursor: 'pointer', borderColor: sel === r.id ? 'rgba(163,230,53,.45)' : undefined, background: sel === r.id ? 'rgba(163,230,53,.04)' : undefined }}
                     onClick={() => setSel(r.id)}>
                     <div>
                       <b>{r.label}</b>
@@ -137,7 +137,7 @@ export default function StrategyLab() {
                     </div>
                     <Sparkline data={r.series.filter((_, i) => i % Math.max(1, Math.ceil(r.series.length / 40)) === 0)}
                       width={240} height={40}
-                      color={r.id === 'withdraw' ? '#5b9bea' : r.id === 'compound' ? '#c6f24e' : r.id === 'expand' ? '#ff8f6b' : r.id === 'extend' ? '#b48cf2' : '#3ddc97'} />
+                      color={r.id === 'withdraw' ? '#5b9bea' : r.id === 'compound' ? '#A3E635' : r.id === 'expand' ? '#EF4444' : r.id === 'extend' ? '#b48cf2' : '#3ddc97'} />
                     <span className="val">
                       {formatUsd(r.finalUsd)}
                       <small>{r.finalUsd >= baseline ? '+' : '−'}{formatUsd(Math.abs(r.finalUsd - baseline))} vs withdraw</small>

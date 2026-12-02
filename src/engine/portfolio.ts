@@ -6,7 +6,7 @@ import type { Assumptions, PortfolioContract, PortfolioSummary, Scenario, Strate
 import { LTC_DAILY_ISSUANCE, SCENARIOS, daysUntil, networkHashrateFromDifficulty } from './economy';
 import { formatUsd } from './calculator';
 
-export const ALLOCATION_COLORS = ['#c6f24e', '#3ddc97', '#5b9bea', '#e6bd75', '#b48cf2', '#ff8f6b'];
+export const ALLOCATION_COLORS = ['#22D3EE', '#A3E635', '#5b9bea', '#F59E0B', '#b48cf2', '#EF4444'];
 
 function uptimeOf(c:PortfolioContract):number {
   return c.health.factors.find(f => f.key === 'uptimePct')?.value ?? 97;

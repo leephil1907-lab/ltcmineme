@@ -7,7 +7,6 @@ import {
 import type { User } from '@supabase/supabase-js';
 import type { AppRoute } from './engine/types';
 import { PageTransition } from './components/Transition';
-import Landing from './views/Landing';
 import CommandCenter from './views/CommandCenter';
 import Observatory from './views/Observatory';
 import Facilities from './views/Facilities';
@@ -250,6 +249,4 @@ export default function Workspace({ route, onRoute, onSite, user, notice, onNoti
   );
 }
 
-/* Landing is re-exported here so App can lazy-import a single module. */
-export { Landing };
 export type { AppRoute };
