@@ -24,7 +24,7 @@ const STATUS_ROWS: { component: string; status: ReactNode }[] = [
 
 export default function Home() {
   usePageMeta(
-    'Hosted Litecoin mining, proven with real data',
+    'Mining you can audit, not just believe',
     'SilverHash runs hosted Litecoin mining on public chain telemetry, a transparent estimate model and an append-only ledger. Capacity and payouts activate only when verified providers connect.',
   );
 
