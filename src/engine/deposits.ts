@@ -84,6 +84,20 @@ export function useDeposits() {
   const [tick, setTick] = useState(0);
 
   const reload = useCallback(() => setTick((n) => n + 1), []);
+  const hasPending = Boolean(overview?.deposits.some((d) => d.status === 'detected' || d.status === 'confirming'));
+
+  useEffect(() => {
+    if (!token || !hasPending) return;
+    const poll = () => {
+      if (document.visibilityState === 'visible') setTick((n) => n + 1);
+    };
+    const timer = window.setInterval(poll, 30_000);
+    document.addEventListener('visibilitychange', poll);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', poll);
+    };
+  }, [token, hasPending]);
 
   useEffect(() => {
     if (!auth.ready) return;
