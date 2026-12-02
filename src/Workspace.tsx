@@ -7,6 +7,7 @@ import {
 import type { User } from '@supabase/supabase-js';
 import type { AppRoute } from './engine/types';
 import { PageTransition } from './components/Transition';
+import { ThemeToggle } from './components/marketing';
 import CommandCenter from './views/CommandCenter';
 import Observatory from './views/Observatory';
 import Facilities from './views/Facilities';
@@ -155,7 +156,7 @@ export default function Workspace({ route, onRoute, onSite, user, notice, onNoti
             <div className="crumb">SilverHash · {crumb}</div>
             <h1>{TITLES[route]}</h1>
           </div>
-          <button className="search-btn" onClick={() => setPalette(true)}>
+          <ThemeToggle />\n          <button className="search-btn" onClick={() => setPalette(true)}>
             <Search size={15} /><span className="search-text">Search pages and settings…</span><span className="kbd">⌘K</span>
           </button>
           <div className="notif-wrap">
