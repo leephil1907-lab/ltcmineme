@@ -70,7 +70,7 @@ export default function Pricing() {
                 </tr>
                 <tr>
                   <td data-label="Component" className="lead">Loyalty discount</td>
-                  <td data-label="How it works">Maintenance discount based on the total mining power on your active plans.</td>
+                  <td data-label="How it works">Maintenance discount based on the total mining power across your active plans.</td>
                   <td data-label="Published where">This page + your console</td>
                 </tr>
               </tbody>
@@ -112,17 +112,17 @@ export default function Pricing() {
             <div className="sh-card">
               <span className="sh-icon-tile" aria-hidden="true"><Percent size={17} /></span>
               <b style={{ font: '650 13.5px/1.3 var(--font-ui)', color: 'var(--sh-silver-50)' }}>Applied to renewals</b>
-              <p className="sh-small" style={{ margin: 0 }}>Discounts apply to the maintenance schedule on qualifying renewals, as listed per tier.</p>
+              <p className="sh-small" style={{ margin: 0 }}>Eligible loyalty discounts reduce maintenance costs on qualifying renewals.</p>
             </div>
             <div className="sh-card">
               <span className="sh-icon-tile" aria-hidden="true"><Sparkles size={17} /></span>
               <b style={{ font: '650 13.5px/1.3 var(--font-ui)', color: 'var(--sh-silver-50)' }}>Never from projections</b>
-              <p className="sh-small" style={{ margin: 0 }}>Eligibility is measured from verified allocated hashrate — not from estimated earnings.</p>
+              <p className="sh-small" style={{ margin: 0 }}>Your loyalty level is based on active mining power, not estimated rewards.</p>
             </div>
             <div className="sh-card">
               <span className="sh-icon-tile" aria-hidden="true"><Receipt size={17} /></span>
               <b style={{ font: '650 13.5px/1.3 var(--font-ui)', color: 'var(--sh-silver-50)' }}>Published constants</b>
-              <p className="sh-small" style={{ margin: 0 }}>Thresholds and percentages above are the product policy your account is measured against.</p>
+              <p className="sh-small" style={{ margin: 0 }}>The levels and discounts shown above are the published SilverHash loyalty benefits.</p>
             </div>
           </div>
           <div style={{ marginTop: 16 }}>
