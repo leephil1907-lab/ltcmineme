@@ -147,12 +147,49 @@ The idempotency key is single-use. To fund again, change
 `manual-test-funding-0001` to a new value — a replay returns the same
 transaction and adds nothing.
 
+### The same, in USDT
+
+USDT is settled 1:1 with USD and has its own ledger accounts, so it needs its
+own funding posting. Substituting the asset is enough:
+
+```sql
+insert into public.ledger_accounts (account_code, asset, account_type)
+values ('platform:usdt:custody', 'USDT', 'asset')
+on conflict (account_code) do nothing;
+
+insert into public.ledger_accounts (account_code, asset, account_type, owner_user_id)
+values ('user:<USER_UUID>:usdt', 'USDT', 'liability', '<USER_UUID>')
+on conflict (account_code) do nothing;
+
+select public.post_ledger_transaction(
+  'manual-test-funding-usdt-0001',
+  'adjustment',
+  'USDT',
+  jsonb_build_array(
+    jsonb_build_object(
+      'account_id', (select id from public.ledger_accounts where account_code = 'platform:usdt:custody'),
+      'direction', 'debit', 'amount', '500.00000000', 'user_id', '<USER_UUID>'
+    ),
+    jsonb_build_object(
+      'account_id', (select id from public.ledger_accounts where account_code = 'user:<USER_UUID>:usdt'),
+      'direction', 'credit', 'amount', '500.00000000', 'user_id', '<USER_UUID>'
+    )
+  ),
+  jsonb_build_object('reason', 'manual end-to-end test funding, USDT')
+);
+```
+
+`post_ledger_transaction` refuses any entry whose account asset differs from
+`p_asset`, so an LTC posting can never carry a USDT leg. `user:<UUID>:usdt` is
+the account the API's balance endpoint reads when you choose USDT.
+
 ---
 
 ## 4. Buy it
 
-In the browser: sign in → **Marketplace** → the balance panel shows
-`1.00000000 LTC` → **Buy** on the plan → quantity 1 → **Confirm purchase**.
+In the browser: sign in → **Marketplace** → the balance panel shows both
+currencies (`1.00000000 LTC`, `500.00000000 USDT`) → **Buy** on the plan →
+quantity 1 → pick **LTC** or **USDT** under "Pay with" → **Confirm purchase**.
 
 Expect: a "Contract active" panel with the LTC amount, the rate used and the
 ledger transaction id, the balance reduced by that amount, and the slot count
@@ -164,7 +201,7 @@ Or by API:
 TOKEN=<the user's access_token>
 curl -s -X POST https://<api>.onrender.com/api/v1/contracts/purchase \
   -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
-  -d '{"offer_id":"<OFFER_ID>","quantity":1,"idempotency_key":"buy-test-0001"}'
+  -d '{"offer_id":"<OFFER_ID>","quantity":1,"asset":"USDT","idempotency_key":"buy-test-0001"}'
 ```
 
 Then confirm what actually happened:
@@ -180,10 +217,15 @@ select direction, amount, account_id
 from public.ledger_entries where ledger_transaction_id = '<TXN_UUID>';
 ```
 
+`asset` must be `LTC` or `USDT`; anything else is refused with
+`unsupported_asset` before a single row is read.
+
 Correct results:
 - contract `status = 'active'`, `starts_at` set, `ends_at` = start + term days
-- one `contract_purchase` transaction with `metadata.ltc_usd` equal to the rate used
-- exactly two entries, `debit` = `credit`, both equal to `principal_ltc`
+- for LTC: one `contract_purchase` transaction with `metadata.ltc_usd` equal to the rate used
+- for USDT: `metadata.asset = 'USDT'` and `principal_ltc` left null, because no LTC was involved
+- exactly two entries, `debit` = `credit`, both equal to the charged amount
+- only the matching currency's balance drops; the other is untouched
 
 Re-run the same `idempotency_key` and the contract comes back unchanged with
 `replayed: true` — no second charge, no second slot decrement.
