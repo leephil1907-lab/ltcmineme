@@ -283,6 +283,44 @@ export class WithdrawalService {
     }
   }
 
+  /**
+   * Reconcile transactions already broadcast by Litecoin Core. A payout is
+   * marked paid only after the node reports three confirmations. Repeated
+   * passes are safe: confirmed rows are no longer selected by the DB adapter.
+   */
+  async reconcileBroadcasts({ limit = 250 } = {}) {
+    const rows = await this.db.listBroadcastingPayouts(limit);
+    const result = { examined: rows.length, confirmed: 0, pending: 0, errors: [] };
+    for (const payout of rows) {
+      if (!payout?.id || !payout?.txid) continue;
+      try {
+        const tx = await this.rpc("gettransaction", [payout.txid]);
+        const confirmations = Math.max(0, Number(tx?.confirmations || 0));
+        if (confirmations >= 3) {
+          const updated = await this.db.updatePayout(payout.id, {
+            status: "confirmed",
+            confirmations,
+            confirmed_at: new Date().toISOString()
+          });
+          if (updated) {
+            await this.db.audit({
+              action: "payout.confirmed",
+              target_type: "payout",
+              target_id: payout.id,
+              metadata: { txid: payout.txid, confirmations, amount_ltc: formatAmount(payout.amount_ltc) }
+            });
+            result.confirmed += 1;
+          }
+        } else {
+          result.pending += 1;
+        }
+      } catch (err) {
+        result.errors.push({ payoutId: payout.id, message: err?.message || "node_lookup_failed" });
+      }
+    }
+    return result;
+  }
+
   /** Undo a hold after a failed broadcast. */
   async releaseHold(userId, payout, account, pending, amount) {
     try {
