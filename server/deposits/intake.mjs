@@ -33,6 +33,7 @@ export class DepositIntake {
     db,
     rpc = litecoinRpc,
     nodeConfigured = litecoinConfigured,
+    watcherEnabled = process.env.DEPOSIT_WATCHER_ENABLED === "true",
     requiredConfirmations = Number(process.env.DEPOSIT_REQUIRED_CONFIRMATIONS || 6),
     logger = () => {}
   } = {}) {
@@ -40,22 +41,26 @@ export class DepositIntake {
     this.db = db;
     this.rpc = rpc;
     this.nodeConfigured = nodeConfigured;
+    this.watcherEnabled = watcherEnabled;
     this.requiredConfirmations = requiredConfirmations;
     this.logger = logger;
   }
 
   /** Whether deposits can be taken at all right now. */
   availability() {
-    const open = Boolean(this.nodeConfigured());
+    const nodeReady = Boolean(this.nodeConfigured());
+    const open = nodeReady && Boolean(this.watcherEnabled);
     return {
       asset: DEPOSIT_ASSET,
       network: DEPOSIT_NETWORK,
       open,
       requiredConfirmations: this.requiredConfirmations,
-      reason: open ? null : "node_not_configured",
+      reason: open ? null : !nodeReady ? "node_not_configured" : "deposit_watcher_not_configured",
       message: open
         ? null
-        : "The Litecoin node is not connected to this deployment, so no deposit address can be issued. No stand-in address is shown."
+        : !nodeReady
+          ? "The Litecoin node is not connected to this deployment, so no deposit address can be issued. No stand-in address is shown."
+          : "Deposits open shortly. Automatic deposit monitoring is not enabled, so a new address cannot be issued yet."
     };
   }
 
@@ -74,10 +79,14 @@ export class DepositIntake {
    * click) cannot scatter funds across several.
    */
   async ensureAddress(userId) {
+    const availability = this.availability();
+    if (!availability.open) {
+      throw new DepositIntakeError("deposits_not_open", availability.message, 503);
+    }
     const existing = await this.currentAddress(userId);
     if (existing) return { wallet: existing, created: false };
 
-    const availability = this.availability();
+    
     if (!availability.open) {
       throw new DepositIntakeError("deposits_not_open", availability.message, 503);
     }
@@ -122,7 +131,7 @@ export class DepositIntake {
   /** Address, deposit history and the totals the screen shows. */
   async overview(userId) {
     const availability = this.availability();
-    const wallet = await this.currentAddress(userId);
+    const wallet = availability.open ? await this.currentAddress(userId) : null;
     const rows = wallet ? await this.db.listDepositsForUser(userId, HISTORY_LIMIT) : [];
 
     const deposits = [];
