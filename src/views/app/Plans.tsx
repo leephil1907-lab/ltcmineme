@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, X } from 'lucide-react';
 import { formatNumber, formatUsd } from '../../engine';
 import { fetchOffers } from '../../engine/catalog';
@@ -26,6 +26,8 @@ export default function Plans({ onDone }: { onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const usdtAvailable = (acct.balance?.USDT ?? 0) > 0;
+  useEffect(() => { if (!usdtAvailable && asset === 'USDT') setAsset('LTC'); }, [usdtAvailable, asset]);
 
   const inFlight = useRef(false);
   const attemptKey = useRef<string | null>(null);
@@ -155,7 +157,7 @@ export default function Plans({ onDone }: { onDone: () => void }) {
             <div className="cn-field">
               <span>Pay with</span>
               <div className="cn-seg">
-                {PAY_ASSETS.map((a) => (
+                {PAY_ASSETS.filter((a) => a === 'LTC' || usdtAvailable).map((a) => (
                   <button key={a} className={asset === a ? 'on' : ''} onClick={() => { setAsset(a); attemptKey.current = null; }}>
                     {a}
                   </button>
@@ -164,7 +166,7 @@ export default function Plans({ onDone }: { onDone: () => void }) {
             </div>
 
             <div className="cn-note">
-              You have {LTC(available)} {asset}.
+              {!usdtAvailable ? 'Plans are paid in LTC. ' : ''}You have {LTC(available)} {asset}.
               {short && quote ? ` You need ${LTC(quote.amount - available)} ${asset} more.` : ''}
               {asset === 'LTC' && price == null ? ' Waiting for the live LTC price.' : ''}
             </div>
@@ -175,7 +177,7 @@ export default function Plans({ onDone }: { onDone: () => void }) {
               disabled={busy || !quote || short || !token} onClick={() => void confirm()}>
               {busy ? 'Buying…' : short ? `Not enough ${asset}` : 'Confirm purchase'}
             </button>
-            <div className="cn-note">Paid from your balance. If it fails, nothing is charged.</div>
+            <div className="cn-note">Amount is locked when you confirm. Paid from your balance; if it fails, nothing is charged.</div>
           </div>
         </div>
       )}
