@@ -31,7 +31,7 @@ export default function Portfolio() {
         <div className="hr" />
         <KeyValue k="Allocation visualisation" v={<span className="muted">Shown when a plan is active</span>} />
         <KeyValue k="Health & efficiency ranking" v={<span className="muted">Shown when mining begins</span>} />
-        <KeyValue k="Expiration calendar" v={<span className="muted">ready — awaits contract data</span>} />
+        <KeyValue k="Expiration calendar" v={<span className="muted">Shown when a plan is active</span>} />
         <KeyValue k="Growth history" v={<span className="muted">Shown when rewards are recorded</span>} />
       </Panel>
 
