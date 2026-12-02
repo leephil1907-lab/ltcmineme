@@ -2,10 +2,19 @@ import { useEffect, useRef, useState } from 'react';
 import type { AppRoute } from './engine/types';
 import { ARRIVED_WITH_AUTH_LINK, signOutNow, useAuthEvents, useAuthState } from './engine/auth';
 import { MarketingShell, navigate } from './components/marketing';
+import { BrandMark } from './components/brand';
 import Home from './views/marketing/Home';
 import HowItWorks from './views/marketing/HowItWorks';
 import MiningPlans from './views/marketing/MiningPlans';
+import Mining from './views/marketing/Mining';
 import Pricing from './views/marketing/Pricing';
+import Calculator from './views/marketing/Calculator';
+import Transparency from './views/marketing/Transparency';
+import Infrastructure from './views/marketing/Infrastructure';
+import Security from './views/marketing/Security';
+import About from './views/marketing/About';
+import Support from './views/marketing/Support';
+import Legal from './views/marketing/Legal';
 import Workspace from './Workspace';
 import { ForgotView, LoginView, ResetView, SignupView } from './views/Auth';
 
@@ -17,15 +26,29 @@ const ROUTES: AppRoute[] = [
 type AuthMode = 'login' | 'signup' | 'forgot' | 'reset';
 const AUTH_MODES: AuthMode[] = ['login', 'signup', 'forgot', 'reset'];
 
-// Clean marketing paths (Phase 1). vercel.json rewrites every request to
+type MarketingPage =
+  | 'home' | 'how-it-works' | 'mining-plans' | 'mining' | 'pricing' | 'calculator' | 'transparency'
+  | 'infrastructure' | 'security' | 'about' | 'support' | 'legal' | 'not-found';
+
+// Clean marketing paths. vercel.json / render.yaml rewrite every request to
 // index.html, so these resolve client-side; unknown paths get a 404 view.
-const MARKETING_PATHS: Record<string, 'home' | 'how-it-works' | 'mining-plans' | 'pricing'> = {
+const MARKETING_PATHS: Record<string, MarketingPage> = {
   '/': 'home',
   '/how-it-works': 'how-it-works',
   '/mining-plans': 'mining-plans',
+  '/mining': 'mining',
   '/pricing': 'pricing',
+  '/plans': 'mining-plans',
+  '/fees': 'pricing',
+  '/calculator': 'calculator',
+  '/transparency': 'transparency',
+  '/infrastructure': 'infrastructure',
+  '/security': 'security',
+  '/about': 'about',
+  '/support': 'support',
+  '/contact': 'support',
+  '/legal': 'legal',
 };
-type MarketingPage = 'home' | 'how-it-works' | 'mining-plans' | 'pricing' | 'not-found';
 
 type View = { page: 'site' | 'app' | 'auth'; route: AppRoute; authMode: AuthMode; mktPage: MarketingPage };
 
@@ -77,8 +100,7 @@ export default function App() {
     }
   });
 
-  // The console requires a signed-in account. Unauthenticated visits to
-  // #/app/* land on the sign-in page instead of an empty shell.
+  // The console requires a signed-in account.
   useEffect(() => {
     if (!auth.ready || view.page !== 'app' || auth.session) return;
     if (signingOut.current) { signingOut.current = false; return; }
@@ -89,7 +111,7 @@ export default function App() {
     return (
       <div className="auth-boot">
         <div className="auth-boot-card panel">
-          <span className="brand-mark">Ł</span>
+          <BrandMark size={40} />
           <p>Restoring your session…</p>
         </div>
       </div>
@@ -108,7 +130,7 @@ export default function App() {
   }
 
   if (view.page === 'app') {
-    if (!auth.session) return null; // the guard above redirects to #/login
+    if (!auth.session) return null;
     return (
       <Workspace
         user={auth.user}
@@ -127,27 +149,33 @@ export default function App() {
     );
   }
 
-  // Public marketing site (Phase 1: Home, How it works, Mining plans,
-  // Pricing). Pages render real data only; unknown paths get an honest 404.
   const page = view.mktPage;
+  const path = window.location.pathname.replace(/\/+$/, '') || '/';
+
   return (
-    <MarketingShell path={window.location.pathname.replace(/\/+$/, '') || '/'}>
+    <MarketingShell path={path}>
       {page === 'home' && <Home />}
       {page === 'how-it-works' && <HowItWorks />}
       {page === 'mining-plans' && <MiningPlans />}
+      {page === 'mining' && <Mining />}
       {page === 'pricing' && <Pricing />}
+      {page === 'calculator' && <Calculator />}
+      {page === 'transparency' && <Transparency />}
+      {page === 'infrastructure' && <Infrastructure />}
+      {page === 'security' && <Security />}
+      {page === 'about' && <About />}
+      {page === 'support' && <Support />}
+      {page === 'legal' && <Legal />}
       {page === 'not-found' && (
-        <section className="mkt-section">
-          <div className="container" style={{ maxWidth: 620, textAlign: 'center' }}>
-            <span className="eyebrow" style={{ justifyContent: 'center' }}>404</span>
-            <h1 style={{ margin: '12px 0 0', font: '800 clamp(28px,4vw,42px)/1.1 var(--font-display)', letterSpacing: '-0.03em' }}>
-              This page isn&apos;t published
-            </h1>
-            <p style={{ color: 'var(--muted)', fontSize: 14.5, lineHeight: 1.7, margin: '14px auto 0' }}>
+        <section className="sh-band">
+          <div className="sh-wrap narrow" style={{ textAlign: 'center' }}>
+            <span className="sh-eyebrow" style={{ justifyContent: 'center' }}>404</span>
+            <h1 className="sh-h1" style={{ margin: '0 auto', maxWidth: '18ch' }}>This page isn&apos;t published</h1>
+            <p className="sh-lede" style={{ margin: '16px auto 0', maxWidth: '52ch' }}>
               The address you requested doesn&apos;t match any live page. We don&apos;t fabricate
               content for missing routes — here&apos;s where you can go instead.
             </p>
-            <div className="hero-cta-row" style={{ justifyContent: 'center' }}>
+            <div className="sh-hero-cta" style={{ justifyContent: 'center' }}>
               <a className="btn primary" href="/">Back to home</a>
               <a className="btn secondary" href="#/signup">Create account</a>
             </div>

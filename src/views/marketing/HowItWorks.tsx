@@ -1,187 +1,177 @@
-// How it works — explainer + inline SVG allocation diagram. Diagram shows the
-// designed flow with stages honestly marked: data/estimate stages run today,
-// capacity/money stages are pending (never drawn as active).
+// How it works — the contract lifecycle with a responsive stage diagram, the
+// model explained in four steps, and the exact public inputs the model reads.
+import {
+  Activity, ArrowRight, Blocks, Check, CircleSlash2, Cpu, DatabaseZap, Gauge, LineChart,
+  Radio, ShieldCheck, Wallet,
+} from 'lucide-react';
 import { useChainStats, useLtcMarket } from '../../engine/live';
-import { formatUsd } from '../../engine/calculator';
-import { MLink, RiskNotice, StatusPill } from '../../components/marketing';
-
-function Stage({ x, w, title, sub, tone }: { x: number; w: number; title: string; sub: string; tone: 'live' | 'pending' }) {
-  const stroke = tone === 'live' ? 'rgba(34,211,238,0.55)' : 'rgba(148,163,184,0.3)';
-  const fill = tone === 'live' ? 'rgba(34,211,238,0.08)' : 'rgba(148,163,184,0.05)';
-  const text = tone === 'live' ? '#F8FAFC' : '#94A3B8';
-  return (
-    <g>
-      <rect x={x} y={30} width={w} height={92} rx={12} fill={fill} stroke={stroke} />
-      <text x={x + w / 2} y={64} textAnchor="middle" fill={text} fontSize="14" fontWeight="700" fontFamily="Inter, sans-serif">{title}</text>
-      <text x={x + w / 2} y={88} textAnchor="middle" fill="#94A3B8" fontSize="11" fontFamily="Inter, sans-serif">{sub}</text>
-      <text x={x + w / 2} y={108} textAnchor="middle" fill={tone === 'live' ? '#22D3EE' : '#F59E0B'} fontSize="10" fontWeight="700" letterSpacing="1.5" fontFamily="JetBrains Mono, monospace">
-        {tone === 'live' ? 'LIVE' : 'PENDING'}
-      </text>
-    </g>
-  );
-}
-
-function Arrow({ x1, x2 }: { x1: number; x2: number }) {
-  return (
-    <g stroke="#334155" strokeWidth="1.5">
-      <line x1={x1} y1={76} x2={x2 - 8} y2={76} />
-      <path d={`M ${x2 - 12} 71 L ${x2 - 4} 76 L ${x2 - 12} 81`} fill="none" />
-    </g>
-  );
-}
+import { formatUsd, formatCompact } from '../../engine/calculator';
+import { formatHashrate, networkHashrateFromDifficulty, LTC_BLOCK_REWARD, LTC_BLOCKS_PER_DAY } from '../../engine/economy';
+import { MLink, RiskNotice, SectionHead, StatusPill, usePageMeta } from '../../components/marketing';
+import { FlowRail } from '../../components/diagrams';
 
 export default function HowItWorks() {
+  usePageMeta(
+    'How hosted Litecoin mining works',
+    'How a SilverHash contract maps to hashrate: reserve capacity, estimate with a visible model, accrue real rewards into an append-only ledger, and verify independently.',
+  );
+
   const market = useLtcMarket();
   const chain = useChainStats();
   const price = market.data;
   const diff = chain.data?.difficulty;
+  const netHash = chain.data?.networkHashrateHs ?? (diff && diff > 0 ? networkHashrateFromDifficulty(diff) : null);
 
   return (
     <>
-      <section className="page-hero">
-        <div className="container">
-          <span className="eyebrow">How it works</span>
-          <h1>From live network data to transparent mining estimates</h1>
-          <p>
-            SilverHash allocates hosted Litecoin mining capacity to customer contracts. Today
-            the data, account and estimate layers run live; capacity, payments and payouts
-            activate only when verified providers connect.
+      <section className="sh-page-hero">
+        <div className="sh-wrap">
+          <span className="sh-eyebrow">How it works</span>
+          <h1 className="sh-h1">From live network data to transparent estimates</h1>
+          <p className="sh-lede">
+            SilverHash allocates hosted Litecoin mining capacity to customer contracts. The data,
+            account and estimate layers run live today. Capacity, payments and payouts activate only
+            when verified providers connect — and every stage below is labelled with its real status.
           </p>
-          <div className="hero-cta-row">
-            <a className="btn primary" href="#/signup">Create account</a>
-            <MLink to="/mining-plans" className="btn secondary">View mining plans</MLink>
+          <div className="sh-page-hero-actions">
+            <MLink to="/mining-plans" className="btn primary">View mining plans <ArrowRight size={15} /></MLink>
+            <MLink to="/calculator" className="btn secondary">Try the calculator</MLink>
           </div>
-          <p className="hero-risk" style={{ marginTop: 18 }}>
-            Mining rewards are variable and are not guaranteed.
-          </p>
         </div>
       </section>
 
-      {/* ---------- Allocation diagram ---------- */}
-      <section className="mkt-section">
-        <div className="container">
-          <div className="mkt-section-head">
-            <h2 className="section-title">How a contract maps to hashrate</h2>
-            <p className="section-desc">
-              A plan reserves a share of hosted capacity for a fixed term. Every stage below is
-              marked with its real status — nothing is drawn as active that isn&apos;t.
-            </p>
-          </div>
-          <div className="flow-wrap">
-            <svg viewBox="0 0 960 170" width="100%" height="170" role="img" aria-label="Contract to hashrate allocation flow">
-              <Stage x={0} w={170} title="You choose a plan" sub="capacity share · term" tone="pending" />
-              <Arrow x1={170} x2={210} />
-              <Stage x={210} w={170} title="Allocation reserved" sub="recorded in ledger" tone="pending" />
-              <Arrow x1={380} x2={420} />
-              <Stage x={420} w={170} title="Hosted capacity mines" sub="facility · pool" tone="pending" />
-              <Arrow x1={590} x2={630} />
-              <Stage x={630} w={170} title="Rewards accrue" sub="actual pool rewards" tone="pending" />
-              <Arrow x1={800} x2={840} />
-              <Stage x={840} w={120} title="Dashboard" sub="live reporting" tone="pending" />
-              {/* live rail underneath */}
-              <g>
-                <line x1={0} y1={150} x2={960} y2={150} stroke="rgba(34,211,238,0.35)" strokeWidth="1.5" strokeDasharray="5 5" />
-                <text x={8} y={142} fill="#22D3EE" fontSize="10" fontWeight="700" letterSpacing="1.5" fontFamily="JetBrains Mono, monospace">
-                  LIVE TODAY:
-                </text>
-                <text x={150} y={142} fill="#94A3B8" fontSize="11" fontFamily="Inter, sans-serif">
-                  account &amp; sessions · estimate models fed by live difficulty/price feeds · immutable double-entry ledger · append-only audit trail
-                </text>
-              </g>
-            </svg>
-            <div className="flow-note">
-              Diagram shows the designed flow. Stages marked PENDING activate only when verified
-              capacity and payment providers connect.
+      {/* lifecycle diagram */}
+      <section className="sh-band">
+        <div className="sh-wrap">
+          <SectionHead
+            eyebrow="Allocation lifecycle"
+            title="How a contract maps to hashrate"
+            desc="A plan reserves a defined share of hosted capacity for a fixed term. Two of these stages are live, three are pending — drawn exactly as they are."
+          />
+          <FlowRail
+            label="Contract allocation lifecycle"
+            stages={[
+              { icon: <LineChart size={16} />, title: 'Read the network', sub: 'Difficulty, hashrate and price', tone: 'live' },
+              { icon: <Cpu size={16} />, title: 'Reserve capacity', sub: 'Allocation recorded against a term', tone: 'pending' },
+              { icon: <Activity size={16} />, title: 'Estimate', sub: 'Day-by-day difficulty ramp', tone: 'live' },
+              { icon: <Blocks size={16} />, title: 'Rewards accrue', sub: 'Actual pool rewards, not projections', tone: 'pending' },
+              { icon: <ShieldCheck size={16} />, title: 'Verify', sub: 'Recompute from the audit trail', tone: 'live' },
+            ]}
+            caption="Pending stages activate when a verified facility and payment provider connect. Until then no capacity can be sold and no payout can be posted."
+          />
+
+          <div className="sh-grid c2" style={{ marginTop: 22 }}>
+            <div className="sh-panel">
+              <div className="sh-panel-head"><Radio size={13} /> Live today</div>
+              <div className="sh-panel-body">
+                <ul className="sh-list">
+                  <li><Check size={14} /><span><b>Accounts and sessions.</b> Email confirmation, password reset and a private console.</span></li>
+                  <li><Check size={14} /><span><b>Network and market feeds.</b> Blockchair for chain data, CoinPaprika with a CoinGecko fallback for price.</span></li>
+                  <li><Check size={14} /><span><b>Estimate model.</b> Integrates rewards day by day with a difficulty ramp and your assumptions.</span></li>
+                  <li><Check size={14} /><span><b>Double-entry ledger.</b> Append-only postings in Postgres that you can recompute.</span></li>
+                </ul>
+              </div>
+            </div>
+            <div className="sh-panel">
+              <div className="sh-panel-head"><CircleSlash2 size={13} /> Pending or not connected</div>
+              <div className="sh-panel-body">
+                <ul className="sh-list">
+                  <li className="dim"><CircleSlash2 size={14} /><span><b>Mining capacity.</b> No operator inventory is published, so the plan page is empty by design.</span></li>
+                  <li className="dim"><CircleSlash2 size={14} /><span><b>Deposits and withdrawals.</b> No payment provider is connected — no charge is possible.</span></li>
+                  <li className="dim"><CircleSlash2 size={14} /><span><b>Payouts.</b> Nothing is owed because nothing can be bought.</span></li>
+                  <li className="dim"><CircleSlash2 size={14} /><span><b>Facilities and pool visibility.</b> Published only after independent verification.</span></li>
+                </ul>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ---------- Steps ---------- */}
-      <section className="mkt-section">
-        <div className="container">
-          <div className="mkt-section-head">
-            <h2 className="section-title">The model, step by step</h2>
-          </div>
-          <div className="step-grid">
-            <div className="step-card">
-              <span className="step-num">1</span>
+      {/* steps */}
+      <section className="sh-band alt">
+        <div className="sh-wrap">
+          <SectionHead
+            eyebrow="The model"
+            title="Four steps, every input visible"
+            desc="The estimate model is not a black box. Each stage exposes the values it used and the assumptions it applied."
+          />
+          <div className="sh-steps">
+            <div className="sh-step">
+              <span className="sh-step-num">1</span>
               <b>Read the network</b>
               <p>
-                Public chain and market APIs feed difficulty, implied Scrypt hashrate and the LTC
-                price right now —
-                {diff ? ` currently ≈ ${diff.toLocaleString('en-US')} difficulty` : ' connecting…'}
-                {price ? <> at {formatUsd(price.priceUsd)}</> : null}.
+                Public APIs feed live difficulty, implied Scrypt hashrate and the LTC price —
+                {diff ? ` currently ${formatCompact(diff)} difficulty` : ' currently connecting'}
+                {price ? ` at ${formatUsd(price.priceUsd)}` : ''}.
               </p>
             </div>
-            <div className="step-card">
-              <span className="step-num">2</span>
+            <div className="sh-step">
+              <span className="sh-step-num">2</span>
               <b>Reserve capacity</b>
               <p>
-                A mining plan reserves a defined share of hosted capacity for a fixed contract
-                term. Terms, fees and limits are published before purchase.
+                A plan reserves a share of hosted capacity for a fixed term. Terms, fees and limits
+                are published before purchase — never after.
               </p>
             </div>
-            <div className="step-card">
-              <span className="step-num">3</span>
+            <div className="sh-step">
+              <span className="sh-step-num">3</span>
               <b>Estimate transparently</b>
               <p>
-                Estimated earnings integrate day-by-day with a difficulty ramp and apply the
-                uptime, power and cost assumptions you set. Every input is visible and every
-                assumption disclosed.
+                Rewards integrate day by day with a difficulty ramp, applying the uptime and cost
+                assumptions you set. Exclusions are listed beside the result.
               </p>
             </div>
-            <div className="step-card">
-              <span className="step-num">4</span>
-              <b>Report what actually happens</b>
-              <p>
-                When capacity is live, the dashboard reports actual pool rewards, accepted shares
-                and maintenance impact — real accruals in the ledger, not projections.
-              </p>
-            </div>
-            <div className="step-card">
-              <span className="step-num">5</span>
+            <div className="sh-step">
+              <span className="sh-step-num">4</span>
               <b>Verify independently</b>
               <p>
-                The transparency center exposes the platform&apos;s real state: data sources, model
-                assumptions, and an append-only audit trail you can recompute against.
+                The console exposes data sources, model assumptions and an append-only audit trail
+                you can recompute balances against.
               </p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ---------- Live values panel ---------- */}
-      <section className="mkt-section tight">
-        <div className="container two-col">
-          <div>
-            <div className="mkt-section-head" style={{ marginBottom: 16 }}>
-              <h2 className="section-title">Inputs you can verify right now</h2>
-              <p className="section-desc">
-                The estimate model consumes exactly these public values — you can check them on
-                Blockchair and CoinPaprika yourself.
-              </p>
+      {/* live inputs */}
+      <section className="sh-band">
+        <div className="sh-wrap">
+          <div className="sh-grid c2" style={{ gap: 30, alignItems: 'start' }}>
+            <div>
+              <SectionHead
+                eyebrow="Verify it yourself"
+                title="Inputs the model reads"
+                desc="Every input is public. Check them on the source before you trust any estimate built from them."
+              />
+              <ul className="sh-list">
+                <li><DatabaseZap size={15} /><span>Network difficulty and 24h hashrate — <b>Blockchair</b> Litecoin API</span></li>
+                <li><DatabaseZap size={15} /><span>LTC spot price, 24h change and market cap — <b>CoinPaprika</b>, CoinGecko fallback</span></li>
+                <li><Gauge size={15} /><span>Block reward <b>{LTC_BLOCK_REWARD} LTC</b> and <b>{LTC_BLOCKS_PER_DAY}</b> blocks/day — documented protocol constants</span></li>
+                <li><Wallet size={15} /><span>Uptime, power draw, electricity and maintenance — <b>your</b> inputs, never ours</span></li>
+              </ul>
             </div>
-            <ul style={{ margin: 0, paddingLeft: 18, color: 'var(--muted)', fontSize: 13.5, lineHeight: 1.9 }}>
-              <li>Network difficulty &amp; implied hashrate — Blockchair Litecoin API</li>
-              <li>LTC spot price &amp; market cap — CoinPaprika (CoinGecko fallback, labeled)</li>
-              <li>Block reward 6.25 LTC, 576 blocks/day — documented assumptions, flagged as assumptions</li>
-              <li>Scenario weights (base 50 / bull 30 / bear 20) — disclosed, adjustable in the model</li>
-            </ul>
-          </div>
-          <div className="stack">
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-              <StatusPill tone="operational" label="Chain feed" />
-              <StatusPill tone="operational" label="Market feed" />
-            </div>
-            <RiskNotice>
-              Estimates are model projections, never payout promises. Network difficulty,
-              Litecoin price and pool performance move at any time and can reduce or eliminate
-              projected returns.
-            </RiskNotice>
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-              <MLink to="/mining-plans" className="btn secondary">View mining plans</MLink>
-              <a className="btn primary" href="#/signup">Create account</a>
+
+            <div style={{ display: 'grid', gap: 14 }}>
+              <div className="sh-panel">
+                <div className="sh-panel-head">Right now</div>
+                <div className="sh-panel-body">
+                  <div className="sh-ledger">
+                    <div className="sh-ledger-row"><span>LTC price</span><b>{price ? formatUsd(price.priceUsd) : '—'}</b></div>
+                    <div className="sh-ledger-row"><span>Network difficulty</span><b>{diff ? formatCompact(diff) : '—'}</b></div>
+                    <div className="sh-ledger-row"><span>Implied hashrate</span><b>{netHash ? formatHashrate(netHash) : '—'}</b></div>
+                    <div className="sh-ledger-row"><span>Block reward</span><b>{LTC_BLOCK_REWARD} LTC</b></div>
+                  </div>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <StatusPill tone={chain.status === 'error' ? 'degraded' : 'operational'} label="Chain feed" />
+                    <StatusPill tone={market.status === 'error' ? 'degraded' : 'operational'} label="Market feed" />
+                  </div>
+                </div>
+                <div className="sh-panel-foot">Values are read in your browser directly from the public source.</div>
+              </div>
+              <RiskNotice title="Projections, not promises">
+                Estimates are model output, never payout promises. Difficulty, price and pool
+                performance move at any time and can reduce or eliminate projected returns.
+              </RiskNotice>
             </div>
           </div>
         </div>

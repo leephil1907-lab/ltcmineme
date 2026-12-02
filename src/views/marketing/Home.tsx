@@ -1,256 +1,300 @@
-// Marketing Home (Phase 1). Every number shown is pulled from the real live
-// feed; everything that does not exist yet renders as an honest pending state.
-// No invented hashrate, balances, earnings, or uptime — ever.
-import { useChainStats, useLtcMarket } from '../../engine/live';
-import { formatUsd } from '../../engine/calculator';
+// Public home (v3). Every figure is a live public feed value with its source;
+// anything that does not exist yet is labelled as pending, never simulated.
+import type { ReactNode } from 'react';
+import {
+  Activity, ArrowRight, Blocks, Cpu, DatabaseZap, Gauge, LineChart, Radio, ShieldCheck, Wallet,
+} from 'lucide-react';
+import { useChainStats, useLtcMarket, usePriceHistory } from '../../engine/live';
+import { formatUsd, formatUsdCompact, formatCompact, formatSignedPct, formatInt } from '../../engine/calculator';
 import { formatHashrate, networkHashrateFromDifficulty } from '../../engine/economy';
-import { MLink, MetricCard, RiskNotice, StatusPill } from '../../components/marketing';
+import {
+  Fact, Feature, MLink, RiskNotice, SectionHead, StatTile, StatusPill, usePageMeta,
+} from '../../components/marketing';
+import { FlowRail, Sparkline } from '../../components/diagrams';
 
-function LoadingCards({ labels }: { labels: string[] }) {
-  return (
-    <>
-      {labels.map(l => (
-        <div className="metric-card" key={l}>
-          <span className="metric-label">{l}</span>
-          <span className="metric-value" style={{ color: 'var(--faint)' }}>—</span>
-          <span className="metric-hint">Connecting to feed…</span>
-        </div>
-      ))}
-    </>
-  );
-}
+const STATUS_ROWS: { component: string; status: ReactNode }[] = [
+  { component: 'Live network feeds (Blockchair, CoinPaprika)', status: <StatusPill tone="operational" /> },
+  { component: 'Accounts, sessions & password reset', status: <StatusPill tone="operational" /> },
+  { component: 'Append-only double-entry ledger', status: <StatusPill tone="operational" /> },
+  { component: 'Estimate model (day-by-day difficulty ramp)', status: <StatusPill tone="operational" /> },
+  { component: 'Mining capacity (operator inventory)', status: <StatusPill tone="pending" label="Pending — none published" /> },
+  { component: 'Deposits, withdrawals & payouts', status: <StatusPill tone="pending" label="Pending — no provider" /> },
+  { component: 'Facilities, hardware & pool visibility', status: <StatusPill tone="not-connected" /> },
+];
 
 export default function Home() {
+  usePageMeta(
+    'Hosted Litecoin mining, proven with real data',
+    'SilverHash runs hosted Litecoin mining on public chain telemetry, a transparent estimate model and an append-only ledger. Capacity and payouts activate only when verified providers connect.',
+  );
+
   const market = useLtcMarket();
   const chain = useChainStats();
+  const history = usePriceHistory(7);
+
   const price = market.data;
   const diff = chain.data?.difficulty;
-  // Prefer the feed's own network-hashed figure; fall back to the documented
-  // difficulty→hashrate relation (D * 2^32 / 150s) when it's absent.
-  const netHash =
-    chain.data?.networkHashrateHs ??
-    (diff && diff > 0 ? networkHashrateFromDifficulty(diff) : null);
+  const netHash = chain.data?.networkHashrateHs ?? (diff && diff > 0 ? networkHashrateFromDifficulty(diff) : null);
+  const series = history.data?.map(p => p.usd) ?? [];
+  const change = price ? price.changePct24h : 0;
 
   return (
     <>
-      {/* ============ HERO ============ */}
-      <section className="mkt-section tight">
-        <div className="container">
-          <div className="hero-mkt">
+      {/* ---------------- HERO ---------------- */}
+      <section className="sh-hero">
+        <div className="sh-wrap">
+          <div className="sh-hero-grid">
             <div>
-              <span className="eyebrow">Hosted Litecoin mining · Real data only</span>
-              <h1>Hosted Litecoin mining, <em>proven with real data</em></h1>
-              <p className="hero-sub">
-                SilverHash shows the same live network telemetry and estimate models our
-                platform runs on — public chain statistics, market pricing and a day-by-day
-                earnings model you can inspect. Mining capacity, payments and payouts
-                activate only when verified providers connect. No simulated numbers, ever.
+              <span className="sh-eyebrow">Hosted Litecoin mining</span>
+              <h1 className="sh-h1">
+                Mining you can <em>audit</em>, not just believe
+              </h1>
+              <p className="sh-lede">
+                SilverHash publishes the live network telemetry and the day-by-day estimate model
+                the platform actually runs on. Public chain and market feeds, a transparent model
+                and an append-only ledger — with capacity and payouts that switch on only when a
+                verified provider connects.
               </p>
-              <div className="hero-cta-row">
-                <a className="btn primary" href="#/signup">Create account</a>
-                <MLink to="/mining-plans" className="btn secondary">Explore mining plans</MLink>
+              <div className="sh-hero-cta">
+                <a className="btn primary" href="#/signup">Create an account <ArrowRight size={15} /></a>
+                <MLink to="/calculator" className="btn secondary">Open the calculator</MLink>
               </div>
-              <p className="hero-risk">
-                Mining rewards are variable and are not guaranteed. Nothing on this site is a
-                payout promise, quote or financial advice.
+              <p className="sh-hero-note">
+                Estimates only. Mining rewards are variable and not guaranteed — nothing here is a
+                payout promise, quote, or financial advice.
               </p>
             </div>
 
-            {/* Labeled preview panel: live values where real, honest states elsewhere */}
-            <div className="hero-panel">
-              <div className="hero-panel-head">
+            <div className="sh-live">
+              <div className="sh-live-head">
                 <span className="dot live" style={{ width: 7, height: 7 }} aria-hidden="true" />
-                Platform preview · live network data
+                Litecoin · live network
+                <span className="spacer" />
+                <span style={{ textTransform: 'none', letterSpacing: 0, color: 'var(--sh-silver-500)' }}>
+                  {price ? price.source : 'connecting…'}
+                </span>
               </div>
-              <div className="hero-panel-body">
-                <div className="hero-panel-row">
-                  <span className="k">LTC price (CoinPaprika)</span>
-                  {price ? <span className="v cyan">{formatUsd(price.priceUsd)}</span>
-                    : <span className="v pending">{market.status === 'error' ? 'feed error — see status' : '—'}</span>}
+              <div className="sh-live-body">
+                <div>
+                  <div className="sh-live-price">
+                    <b>{price ? formatUsd(price.priceUsd) : '—'}</b>
+                    {price && (
+                      <span className={`sh-delta ${change > 0.05 ? 'up' : change < -0.05 ? 'down' : 'flat'}`}>
+                        {formatSignedPct(change)}
+                      </span>
+                    )}
+                  </div>
+                  <p className="sh-live-sub">
+                    {price?.marketCapUsd
+                      ? `${formatUsdCompact(price.marketCapUsd)} market cap · 24h`
+                      : 'market price · 24h change'}
+                  </p>
                 </div>
-                <div className="hero-panel-row">
-                  <span className="k">Network difficulty (Blockchair)</span>
-                  {diff ? <span className="v cyan">{diff.toLocaleString('en-US')}</span>
-                    : <span className="v pending">{chain.status === 'error' ? 'feed error — see status' : '—'}</span>}
-                </div>
-                <div className="hero-panel-row">
-                  <span className="k">Implied network hashrate</span>
-                  {netHash ? <span className="v cyan">{formatHashrate(netHash)}</span>
-                    : <span className="v pending">from difficulty</span>}
-                </div>
-                <div className="hero-panel-row">
-                  <span className="k">Your hashrate allocation</span>
-                  <span className="v pending">Pending — capacity not connected</span>
-                </div>
-                <div className="hero-panel-row">
-                  <span className="k">Today&apos;s earnings</span>
-                  <span className="v pending">Pending — no active contracts</span>
-                </div>
-                <div className="hero-panel-row">
-                  <span className="k">Next payout</span>
-                  <span className="v pending">Pending — payouts not enabled</span>
-                </div>
-              </div>
-              <div className="hero-panel-foot">
-                Preview reflects this page&apos;s real feeds and a real (empty) account state —
-                no demo metrics are injected.
-              </div>
-            </div>
-          </div>
 
-          {/* Trust strip — only substantiated statements */}
-          <div className="trust-strip">
-            <div className="trust-item">
-              <StatusPill tone="operational" label="Real data" />
-              <div>
-                <b>Public chain &amp; market telemetry</b>
-                <p>Difficulty, hashrate and price come straight from public APIs on this page — inspect them yourself.</p>
+                {series.length > 1 ? (
+                  <Sparkline points={history.data ?? []} height={92} label="Litecoin price, last 7 days" />
+                ) : (
+                  <div className="sh-spark" style={{ height: 92, display: 'grid', placeItems: 'center' }}>
+                    <span className="sh-small">{history.status === 'error' ? 'Price history unavailable' : 'Loading 7-day history…'}</span>
+                  </div>
+                )}
+
+                <div className="sh-live-rows">
+                  <div className="sh-live-row">
+                    <span className="k"><Gauge size={13} />Network difficulty</span>
+                    <span className="v cyan" title={diff ? diff.toLocaleString('en-US') : undefined}>
+                      {diff ? formatCompact(diff) : chain.status === 'error' ? 'feed error' : '—'}
+                    </span>
+                  </div>
+                  <div className="sh-live-row">
+                    <span className="k"><Radio size={13} />Implied network hashrate</span>
+                    <span className="v cyan">{netHash ? formatHashrate(netHash) : '—'}</span>
+                  </div>
+                  <div className="sh-live-row">
+                    <span className="k"><Blocks size={13} />Latest block</span>
+                    <span className="v">{chain.data ? `#${formatInt(chain.data.blockHeight)}` : '—'}</span>
+                  </div>
+                  <div className="sh-live-row">
+                    <span className="k"><Cpu size={13} />Your allocation</span>
+                    <span className="v dim">Not connected</span>
+                  </div>
+                </div>
               </div>
-            </div>
-            <div className="trust-item">
-              <StatusPill tone="operational" label="Immutable ledger" />
-              <div>
-                <b>Double-entry by design</b>
-                <p>Financial history is append-only in Postgres: balances are recomputable, never edited.</p>
-              </div>
-            </div>
-            <div className="trust-item">
-              <StatusPill tone="not-connected" label="Capacity pending" />
-              <div>
-                <b>Verified before published</b>
-                <p>No facility, uptime or audit claims go live until an operator can substantiate them.</p>
+              <div className="sh-live-foot">
+                Live values above are fetched by your browser from public APIs. The pending row is a
+                real account state, not a demo placeholder.
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ============ LIVE NETWORK NOW ============ */}
-      <section className="mkt-section">
-        <div className="container">
-          <div className="mkt-section-head">
-            <h2 className="section-title">Litecoin network, right now</h2>
-            <p className="section-desc">
-              Pulled from public sources every few minutes and cached when upstream is unreachable.
-              This is the same telemetry the platform&apos;s estimate models consume.
-            </p>
+      {/* ---------------- TRUST STRIP ---------------- */}
+      <section className="sh-band tight">
+        <div className="sh-wrap">
+          <div className="sh-grid c3">
+            <div className="sh-card">
+              <Feature icon={<DatabaseZap size={18} />} title="Real data, attributed">
+                Difficulty, hashrate and price come straight from Blockchair, CoinPaprika and
+                CoinGecko — stamped with their source and fetch time. A failed feed shows an error,
+                never a substituted number.
+              </Feature>
+            </div>
+            <div className="sh-card">
+              <Feature icon={<ShieldCheck size={18} />} title="Append-only ledger" tone="lime">
+                Balances are posted as balanced double-entry transactions in Postgres. History is
+                immutable and recomputable; nothing is edited after the fact.
+              </Feature>
+            </div>
+            <div className="sh-card">
+              <Feature icon={<Wallet size={18} />} title="No capacity until verified" tone="dim">
+                Plans appear only from operator-published inventory. If there is none, the page says
+                so and stays empty — the marketplace is never padded to look busy.
+              </Feature>
+            </div>
           </div>
-          <div className="grid-4">
-            {market.status === 'connecting' && chain.status === 'connecting' && (
-              <LoadingCards labels={['LTC price (USD)', '24 h change', 'Network difficulty', 'Latest block']} />
-            )}
-            {price && (
-              <>
-                <MetricCard
-                  label="LTC price"
-                  value={formatUsd(price.priceUsd)}
-                  hint={price.source}
-                  cyan
-                />
-                <MetricCard
-                  label="24 h change"
-                  value={`${price.changePct24h >= 0 ? '+' : ''}${price.changePct24h.toFixed(2)}%`}
-                  hint={price.marketCapUsd != null ? `market cap ${formatUsd(price.marketCapUsd)}` : 'CoinPaprika'}
-                />
-              </>
-            )}
-            {chain.data && (
-              <>
-                <MetricCard
-                  label="Difficulty"
-                  value={chain.data.difficulty.toLocaleString('en-US')}
-                  hint={netHash ? `≈ ${formatHashrate(chain.data.networkHashrateHs ?? networkHashrateFromDifficulty(chain.data.difficulty))} Scrypt` : 'Blockchair'}
-                  cyan
-                />
-                <MetricCard
-                  label="Latest block"
-                  value={`#${chain.data.blockHeight.toLocaleString('en-US')}`}
-                  hint={chain.data.bestBlockHash ? `${chain.data.bestBlockHash.slice(0, 10)}…${chain.data.bestBlockHash.slice(-6)}` : 'Blockchair'}
-                />
-              </>
-            )}
+        </div>
+      </section>
+
+      {/* ---------------- LIVE BAND ---------------- */}
+      <section className="sh-band alt">
+        <div className="sh-wrap">
+          <SectionHead
+            eyebrow="Network telemetry"
+            title="Litecoin, right now"
+            desc="Polled every few minutes and cached when an upstream is unreachable. This is the same telemetry the estimate model consumes."
+            action={<MLink to="/transparency" className="btn secondary">Where the data comes from</MLink>}
+          />
+          <div className="sh-grid c4">
+            <StatTile
+              label="LTC price"
+              value={price ? formatUsd(price.priceUsd) : '—'}
+              hint={price ? `24h ${formatSignedPct(change)}` : market.status === 'error' ? 'feed error' : 'connecting…'}
+              icon={<LineChart size={15} />}
+              accent="cyan"
+            />
+            <StatTile
+              label="Market cap"
+              value={price?.marketCapUsd ? formatUsdCompact(price.marketCapUsd) : '—'}
+              hint={price ? price.source : 'CoinPaprika'}
+              title={price?.marketCapUsd ? formatUsd(price.marketCapUsd) : undefined}
+            />
+            <StatTile
+              label="Difficulty"
+              value={diff ? formatCompact(diff) : '—'}
+              hint={netHash ? `≈ ${formatHashrate(netHash)} Scrypt` : 'Blockchair'}
+              title={diff ? diff.toLocaleString('en-US') : undefined}
+              accent="cyan"
+            />
+            <StatTile
+              label="Latest block"
+              value={chain.data ? `#${formatInt(chain.data.blockHeight)}` : '—'}
+              hint={chain.data?.bestBlockHash ? `${chain.data.bestBlockHash.slice(0, 10)}…${chain.data.bestBlockHash.slice(-6)}` : 'Blockchair'}
+            />
           </div>
           {(market.status === 'error' || chain.status === 'error') && (
             <div style={{ marginTop: 16 }}>
               <RiskNotice title="Feed degraded">
-                A public data source failed to respond. Affected figures show their error state
-                instead of stale values — the platform never fabricates a fallback number.
+                A public data source did not respond. Affected figures show their error state rather
+                than a stale or invented value.
               </RiskNotice>
             </div>
           )}
-          <div style={{ marginTop: 22, display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-            <MLink to="/how-it-works" className="btn secondary">How it works</MLink>
-            <MLink to="/pricing" className="btn secondary">See pricing structure</MLink>
-          </div>
         </div>
       </section>
 
-      {/* ============ WHAT YOU CAN TRUST TODAY ============ */}
-      <section className="mkt-section">
-        <div className="container two-col">
-          <div>
-            <div className="mkt-section-head" style={{ marginBottom: 18 }}>
-              <h2 className="section-title">What runs today — and what doesn&apos;t</h2>
-              <p className="section-desc">
-                Honest status beats marketing. Here is the platform exactly as it stands.
-              </p>
+      {/* ---------------- FLOW DIAGRAM ---------------- */}
+      <section className="sh-band">
+        <div className="sh-wrap">
+          <SectionHead
+            eyebrow="The lifecycle"
+            title="From contract to dashboard"
+            desc="Five stages take a plan to a reporting console. Two run today; three wait on verified capacity and a payment provider."
+            action={<MLink to="/how-it-works" className="btn secondary">Full explanation</MLink>}
+          />
+          <FlowRail
+            label="Contract to hashrate lifecycle"
+            stages={[
+              { icon: <LineChart size={16} />, title: 'Read the network', sub: 'Difficulty and price from public APIs', tone: 'live' },
+              { icon: <Cpu size={16} />, title: 'Reserve capacity', sub: 'A plan reserves a share for a fixed term', tone: 'pending' },
+              { icon: <Activity size={16} />, title: 'Estimate transparently', sub: 'Day-by-day model with visible assumptions', tone: 'live' },
+              { icon: <Blocks size={16} />, title: 'Rewards accrue', sub: 'Actual pool rewards posted to the ledger', tone: 'pending' },
+              { icon: <ShieldCheck size={16} />, title: 'Verify independently', sub: 'Recompute balances from the audit trail', tone: 'live' },
+            ]}
+            caption="Stages marked pending activate only when verified capacity and payment providers connect. Nothing is drawn as live that is not."
+          />
+        </div>
+      </section>
+
+      {/* ---------------- STATUS ---------------- */}
+      <section className="sh-band alt">
+        <div className="sh-wrap">
+          <div className="sh-grid c2" style={{ gap: 24, alignItems: 'start' }}>
+            <div>
+              <SectionHead
+                eyebrow="Honest status"
+                title="What runs today — and what doesn't"
+                desc="Published state of every component, updated as gates clear."
+              />
+              <div className="sh-table-wrap">
+                <table className="sh-table">
+                  <thead>
+                    <tr><th>Component</th><th>Status</th></tr>
+                  </thead>
+                  <tbody>
+                    {STATUS_ROWS.map(r => (
+                      <tr key={r.component}>
+                        <td data-label="Component">{r.component}</td>
+                        <td data-label="Status">{r.status}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
-            <div className="table-scroll">
-              <table className="table-mkt">
-                <thead>
-                  <tr><th>Component</th><th>Status</th></tr>
-                </thead>
-                <tbody>
-                  <tr><td>Live network feeds (Blockchair, CoinPaprika)</td><td><StatusPill tone="operational" /></td></tr>
-                  <tr><td>Accounts, sessions &amp; password reset</td><td><StatusPill tone="operational" /></td></tr>
-                  <tr><td>Double-entry ledger &amp; RLS policies</td><td><StatusPill tone="operational" /></td></tr>
-                  <tr><td>Estimate models (day-by-day difficulty ramp)</td><td><StatusPill tone="operational" /></td></tr>
-                  <tr><td>Mining capacity (marketplace offers)</td><td><StatusPill tone="pending" label="Pending — no plans published" /></td></tr>
-                  <tr><td>Deposits, withdrawals, payouts</td><td><StatusPill tone="pending" label="Pending — provider not connected" /></td></tr>
-                  <tr><td>Facilities, hardware &amp; pool visibility</td><td><StatusPill tone="not-connected" /></td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-          <div className="stack">
-            <div className="hero-panel" style={{ boxShadow: 'none' }}>
-              <div className="hero-panel-head">Estimate model · base scenario</div>
-              <div className="hero-panel-body" style={{ gap: 12 }}>
-                <p style={{ margin: 0, fontSize: 13, lineHeight: 1.65, color: 'var(--soft)' }}>
-                  Every earnings figure on SilverHash is an <b>estimate</b> computed day-by-day
-                  with a difficulty ramp from the live network — never a guaranteed payout.
-                  The model shows its inputs, its assumptions and its exclusions.
-                </p>
-                <div className="chip-row" style={{ margin: 0 }}>
-                  <span className="chip">Block reward <b>6.25 LTC</b></span>
-                  <span className="chip">Blocks/day <b>576</b></span>
-                  <span className="chip">Uptime applied <b>user-set</b></span>
-                  <span className="chip live">Difficulty <b>live</b></span>
+
+            <div style={{ display: 'grid', gap: 14 }}>
+              <div className="sh-panel">
+                <div className="sh-panel-head">Estimate model · base scenario</div>
+                <div className="sh-panel-body">
+                  <p className="sh-small">
+                    Every earnings figure is an <b style={{ color: 'var(--sh-silver-100)' }}>estimate</b>,
+                    integrated day by day with a difficulty ramp from the live network. The model
+                    publishes its inputs, assumptions and exclusions.
+                  </p>
+                  <div className="sh-facts">
+                    <Fact label="Block reward" value="6.25 LTC" />
+                    <Fact label="Blocks/day" value="576" />
+                    <Fact label="Difficulty" value="live" />
+                    <Fact label="Uptime" value="user-set" />
+                  </div>
+                </div>
+                <div className="sh-panel-foot">
+                  Fees, pool variance, halving events and price drift are excluded and disclosed.
                 </div>
               </div>
-              <div className="hero-panel-foot">
-                Fees, pool variance, halving events and price drift are excluded and disclosed.
-              </div>
+              <RiskNotice title="Estimates, not payouts">
+                Reward estimates depend on network difficulty, Litecoin price and uptime — all of
+                which move. Actual rewards can be lower than any scenario shown.
+              </RiskNotice>
+              <MLink to="/calculator" className="btn secondary block">Run your own numbers <ArrowRight size={14} /></MLink>
             </div>
-            <RiskNotice>
-              Estimated earnings depend on network difficulty, Litecoin price and uptime —
-              all of which move. Actual rewards can be lower than every scenario shown.
-            </RiskNotice>
           </div>
         </div>
       </section>
 
-      {/* ============ CTA ============ */}
-      <section className="mkt-section tight">
-        <div className="container">
-          <div className="cta-band">
-            <h2>Start with a real account</h2>
+      {/* ---------------- CTA ---------------- */}
+      <section className="sh-band tight">
+        <div className="sh-wrap">
+          <div className="sh-cta">
+            <span className="sh-eyebrow" style={{ marginBottom: 0 }}>Start here</span>
+            <h2 className="sh-h2">An account now, capacity when it is real</h2>
             <p>
-              Create an account to get a private console with live telemetry, ledger and
-              estimate tools. When verified capacity is published, it will appear there —
-              not before.
+              Create an account to get a private console with live telemetry, the ledger and the
+              estimate tools. When verified capacity is published it appears there first — never
+              before.
             </p>
-            <div className="hero-cta-row" style={{ marginTop: 4 }}>
+            <div className="sh-hero-cta" style={{ marginTop: 4, justifyContent: 'center' }}>
               <a className="btn primary" href="#/signup">Create account</a>
               <a className="btn secondary" href="#/login">Log in</a>
             </div>

@@ -9,7 +9,7 @@ export default defineConfig({
   server: {
     host: true,
     port: 3000,
-    allowedHosts: [".e2b.app", "localhost"],
+    allowedHosts: [".e2b.app", ".agent37.app", ".freebuff.site", "localhost"],
   },
   build: {
     outDir: "dist",

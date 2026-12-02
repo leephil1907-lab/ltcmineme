@@ -1,15 +1,31 @@
-import type { MiningScenario, MiningEstimate } from './types';
-/** Estimate only. This is not a payout calculation and must not be used as a financial promise. */
-export function estimateMining(s:MiningScenario):MiningEstimate {
- const safeDifficulty=Math.max(1,s.difficulty);
- // Scrypt network reward model uses a simplified hash-rate/difficulty relationship.
- const networkShare=Math.max(0,s.hashrate)/(safeDifficulty*1e6);
- const dailyBlocks=1440/2.5;
- const grossLtc=networkShare*dailyBlocks*12.5*Math.max(0,Math.min(100,s.uptime))/100*Math.max(0,s.durationDays);
- const grossUsd=grossLtc*Math.max(0,s.price);
- const maintenanceUsd=Math.max(0,s.maintenance)*Math.max(0,s.durationDays);
- const netUsd=grossUsd-maintenanceUsd;
- return {grossLtc:grossLtc,grossUsd,maintenanceUsd,netUsd,netLtc:s.price>0?netUsd/s.price:0,assumptions:['Simplified proportional hashrate model','Network difficulty is user-supplied','LTC price is a scenario assumption','Fees, pool variance and reward adjustments excluded']};
-}
-export const formatNumber=(n:number,maximumFractionDigits=2)=>new Intl.NumberFormat('en-US',{maximumFractionDigits}).format(n);
-export const formatUsd=(n:number)=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2}).format(n);
+// Formatters shared by the public site and the console.
+// The former simplified `estimateMining()` helper was removed: it carried a
+// stale 12.5 LTC block reward and a hashrate relation that disagreed with
+// economy.ts. Every projection now comes from economy.ts alone.
+
+export const formatNumber = (n: number, maximumFractionDigits = 2) =>
+  new Intl.NumberFormat('en-US', { maximumFractionDigits }).format(n);
+
+export const formatUsd = (n: number) =>
+  new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }).format(n);
+
+/** Compact USD for large values: $3.25B instead of $3,245,452,912.00. */
+export const formatUsdCompact = (n: number) =>
+  new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    notation: Math.abs(n) >= 10_000 ? 'compact' : 'standard',
+    maximumFractionDigits: Math.abs(n) >= 10_000 ? 2 : 2,
+  }).format(n);
+
+/** Compact plain number: 89.78M. */
+export const formatCompact = (n: number, maxFractionDigits = 2) =>
+  new Intl.NumberFormat('en-US', {
+    notation: Math.abs(n) >= 100_000 ? 'compact' : 'standard',
+    maximumFractionDigits: maxFractionDigits,
+  }).format(n);
+
+export const formatInt = (n: number) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(n);
+
+export const formatSignedPct = (n: number, dp = 2) =>
+  `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(dp)}%`;

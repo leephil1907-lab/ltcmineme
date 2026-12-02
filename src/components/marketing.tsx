@@ -1,37 +1,102 @@
-// Marketing-site component library (2026-12-02 spec): fixed compact header,
-// thin real-status bar, four-column footer, status pills, risk notices,
-// metric cards, FAQ accordion. Every status shown here is measured, never
-// preset — pills read live feed state or honest "not connected/pending" facts.
-import { useEffect, useState, type MouseEvent, type ReactNode } from 'react';
-import { AlertTriangle, Menu, X } from 'lucide-react';
-import { useChainStats, useLtcMarket } from '../engine/live';
+// Marketing-site shell (v3): fixed status strip + header with real navigation,
+// responsive drawer with focus handling, four-column footer with honest link
+// states, and the shared primitives every public page uses.
+//
+// Navigation rule: a link is rendered as a link only if the page exists.
+// Everything else carries an explicit "soon" tag instead of a dead href.
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import {
+  Activity, AlertTriangle, BookOpen, Calculator as CalcIcon, ChevronDown, ChevronRight, Cpu, Gauge,
+  Layers, LifeBuoy, Lock, Menu, Pickaxe, Radio, ServerCog, ShieldCheck, X,
+} from 'lucide-react';
+import { useChainStats, useLtcMarket, formatAge } from '../engine/live';
+import { BrandMark, BrandWordmark } from './brand';
+import { PageIn, ScrollProgress } from './motion';
 
-/** Client-side path navigation (popstate-driven; plain <a> still works as fallback). */
+/* ------------------------------------------------------------------ */
+/* Navigation                                                          */
+/* ------------------------------------------------------------------ */
+
 export function navigate(path: string) {
   window.history.pushState({}, '', path);
   window.dispatchEvent(new PopStateEvent('popstate'));
 }
 
-/** Internal links intercept clean paths; hash routes (#/login, #/app/*) pass through. */
-export function MLink({ to, children, className, onClick }: { to: string; children: ReactNode; className?: string; onClick?: () => void }) {
+/** Internal clean-path link; hash routes (#/login, #/app/*) pass through. */
+export function MLink({ to, children, className, onClick, current }: {
+  to: string; children: ReactNode; className?: string; onClick?: () => void; current?: boolean;
+}) {
   const handle = (e: MouseEvent) => {
-    if (!to.startsWith('#') && !e.metaKey && !e.ctrlKey) {
+    if (!to.startsWith('#') && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
       e.preventDefault();
       navigate(to);
     }
     onClick?.();
   };
-  return <a href={to} className={className} onClick={handle}>{children}</a>;
+  return (
+    <a href={to} className={className} onClick={handle} aria-current={current ? 'page' : undefined}>
+      {children}
+    </a>
+  );
 }
 
+export interface NavItem { href: string; label: string; icon: ReactNode; blurb?: string }
+
+export const PRIMARY_NAV: NavItem[] = [
+  { href: '/how-it-works', label: 'How it works', icon: <Layers size={14} /> },
+  { href: '/mining-plans', label: 'Plans', icon: <Cpu size={14} /> },
+  { href: '/mining', label: 'Mining', icon: <Pickaxe size={14} /> },
+  { href: '/pricing', label: 'Fees', icon: <Gauge size={14} /> },
+  { href: '/calculator', label: 'Calculator', icon: <CalcIcon size={14} /> },
+  { href: '/transparency', label: 'Transparency', icon: <Activity size={14} /> },
+];
+
+export const SECONDARY_NAV: NavItem[] = [
+  { href: '/infrastructure', label: 'Infrastructure', icon: <ServerCog size={15} />, blurb: 'Data feeds, services and request path.' },
+  { href: '/security', label: 'Security', icon: <ShieldCheck size={15} />, blurb: 'Access control, ledger integrity, boundaries.' },
+  { href: '/about', label: 'About', icon: <BookOpen size={15} />, blurb: 'What SilverHash is and what it refuses to do.' },
+  { href: '/legal', label: 'Legal & policies', icon: <Lock size={15} />, blurb: 'Published policies and current status.' },
+  { href: '/support', label: 'Support', icon: <LifeBuoy size={15} />, blurb: 'How to get help today.' },
+];
+
+export const ALL_NAV = [...PRIMARY_NAV, ...SECONDARY_NAV];
+
+/* ------------------------------------------------------------------ */
+/* Document metadata per route                                         */
+/* ------------------------------------------------------------------ */
+
+export function usePageMeta(title: string, description: string) {
+  useEffect(() => {
+    document.title = `${title} · SilverHash`;
+    const set = (selector: string, attrs: Record<string, string>) => {
+      let el = document.head.querySelector(selector) as HTMLMetaElement | HTMLLinkElement | null;
+      if (!el) {
+        const tag = selector.startsWith('link') ? 'link' : 'meta';
+        el = document.createElement(tag) as HTMLMetaElement | HTMLLinkElement;
+        const attr = selector.includes('property=') ? 'property' : selector.includes('name=') ? 'name' : 'rel';
+        const value = selector.match(/["']([^"']+)["']/)?.[1] ?? '';
+        el.setAttribute(attr, value);
+        document.head.appendChild(el);
+      }
+      Object.entries(attrs).forEach(([k, v]) => el!.setAttribute(k, v));
+    };
+    set('meta[name="description"]', { name: 'description', content: description });
+    set('meta[property="og:title"]', { property: 'og:title', content: `${title} · SilverHash` });
+    set('meta[property="og:description"]', { property: 'og:description', content: description });
+    set('link[rel="canonical"]', { rel: 'canonical', href: `${window.location.origin}${window.location.pathname}` });
+  }, [title, description]);
+}
+
+/* ------------------------------------------------------------------ */
+/* Primitives                                                          */
 /* ------------------------------------------------------------------ */
 
 export type PillTone = 'operational' | 'pending' | 'degraded' | 'maintenance' | 'not-connected';
 const PILL_LABEL: Record<PillTone, string> = {
-  'operational': 'Operational',
-  'pending': 'Pending',
-  'degraded': 'Degraded',
-  'maintenance': 'Maintenance',
+  operational: 'Operational',
+  pending: 'Pending',
+  degraded: 'Degraded',
+  maintenance: 'Maintenance',
   'not-connected': 'Not connected',
 };
 
@@ -42,18 +107,8 @@ export function StatusPill({ tone, label }: { tone: PillTone; label?: string }) 
 export function RiskNotice({ children, title = 'Risk notice' }: { children: ReactNode; title?: string }) {
   return (
     <div className="risk-notice" role="note">
-      <AlertTriangle size={15} />
+      <AlertTriangle size={15} aria-hidden="true" />
       <span><b>{title}.</b> {children}</span>
-    </div>
-  );
-}
-
-export function MetricCard({ label, value, hint, cyan }: { label: string; value: ReactNode; hint?: ReactNode; cyan?: boolean }) {
-  return (
-    <div className="metric-card">
-      <span className="metric-label">{label}</span>
-      <span className={`metric-value ${cyan ? 'cyan' : ''}`}>{value}</span>
-      {hint && <span className="metric-hint">{hint}</span>}
     </div>
   );
 }
@@ -71,157 +126,334 @@ export function Faq({ items }: { items: { q: string; a: ReactNode }[] }) {
   );
 }
 
+export function StatTile({ label, value, hint, icon, accent = 'default', title }: {
+  label: string; value: ReactNode; hint?: ReactNode; icon?: ReactNode;
+  accent?: 'default' | 'cyan'; title?: string;
+}) {
+  return (
+    <div className="sh-stat" title={title}>
+      <div className="sh-stat-top">
+        <span className="sh-stat-label">{label}</span>
+        {icon}
+      </div>
+      <span className={`sh-stat-value ${accent === 'cyan' ? 'cyan' : ''}`}>{value}</span>
+      {hint && <span className="sh-stat-hint">{hint}</span>}
+    </div>
+  );
+}
+
+export function Feature({ icon, title, children, tone = 'cyan' }: {
+  icon: ReactNode; title: string; children: ReactNode; tone?: 'cyan' | 'lime' | 'dim';
+}) {
+  return (
+    <div className="sh-feature">
+      <span className={`sh-icon-tile ${tone === 'cyan' ? '' : tone}`} aria-hidden="true">{icon}</span>
+      <b>{title}</b>
+      <p>{children}</p>
+    </div>
+  );
+}
+
+export function SectionHead({ eyebrow, title, desc, action }: {
+  eyebrow?: string; title: ReactNode; desc?: ReactNode; action?: ReactNode;
+}) {
+  return (
+    <div className="sh-sec-head">
+      <div>
+        {eyebrow && <span className="sh-eyebrow">{eyebrow}</span>}
+        <h2 className="sh-h2">{title}</h2>
+        {desc && <p className="sh-lede">{desc}</p>}
+      </div>
+      {action && <div className="sh-sec-action">{action}</div>}
+    </div>
+  );
+}
+
+export function Fact({ label, value }: { label: string; value: ReactNode }) {
+  return <span className="sh-fact">{label} <b>{value}</b></span>;
+}
+
+/* ------------------------------------------------------------------ */
+/* Status strip — always rendered so the header offset never shifts.   */
 /* ------------------------------------------------------------------ */
 
-/** Nav that grows as phases ship — links only ever point at live pages. */
-export const MKT_NAV = [
-  { href: '/how-it-works', label: 'How it works' },
-  { href: '/mining-plans', label: 'Plans' },
-  { href: '/pricing', label: 'Pricing' },
-];
-
-function StatusBar() {
+function StatusStrip() {
   const market = useLtcMarket();
   const chain = useChainStats();
-  const resolved = market.status !== 'connecting' || chain.status !== 'connecting';
-  const anyError = market.status === 'error' || chain.status === 'error';
-  const anyStale = market.fromCache || chain.fromCache;
-  if (!resolved) return null;
+  const waiting = market.status === 'connecting' && chain.status === 'connecting';
+  const error = market.status === 'error' || chain.status === 'error';
+  const stale = market.fromCache || chain.fromCache;
+  const age = formatAge(Math.max(market.updatedAt ?? 0, chain.updatedAt ?? 0) || null);
+
+  const tone = waiting ? 'wait' : error || stale ? 'warn' : '';
+  const message = waiting
+    ? 'Connecting to public data feeds…'
+    : error
+      ? 'A data feed is erroring — affected figures show their real error state'
+      : stale
+        ? 'Serving cached feed values — shown with their real age'
+        : 'Live data feeds operational';
+
   return (
-    <div className="statusbar">
-      <div className="statusbar-inner">
-        <span className={`dot ${anyError || anyStale ? 'warn' : ''}`} aria-hidden="true" />
-        {anyError
-          ? 'Some data feeds are erroring — affected figures show their real error state instead of stale values.'
-          : anyStale
-            ? 'Serving cached feed values (upstream unreachable) — shown with their real age.'
-            : 'Live data feeds operational · Blockchair (chain) · CoinPaprika/CoinGecko (market)'}
+    <div className="sh-status" role="status" aria-live="polite">
+      <div className="sh-status-inner">
+        <span className={`sh-status-dot ${tone}`} aria-hidden="true" />
+        <span>{message}</span>
+        {!waiting && !error && (
+          <>
+            <span className="sh-status-sep">·</span>
+            <span>Blockchair <span className="sh-status-sep">+</span> CoinPaprika</span>
+            <span className="sh-status-sep">·</span>
+            <span>updated {age}</span>
+          </>
+        )}
+        <span className="sh-status-right">
+          <Radio size={11} aria-hidden="true" />
+          <a href="/transparency">data provenance</a>
+        </span>
       </div>
     </div>
   );
 }
 
+/* ------------------------------------------------------------------ */
+/* Shell                                                               */
+/* ------------------------------------------------------------------ */
+
 export function MarketingShell({ path, children }: { path: string; children: ReactNode }) {
   const [drawer, setDrawer] = useState(false);
-  useEffect(() => { setDrawer(false); }, [path]);
+  const [more, setMore] = useState(false);
+  const moreRef = useRef<HTMLDivElement | null>(null);
+  const drawerRef = useRef<HTMLDivElement | null>(null);
+
+  const isCurrent = useCallback((href: string) => path === href, [path]);
+  const moreActive = useMemo(() => SECONDARY_NAV.some(i => i.href === path), [path]);
+
+  useEffect(() => { setDrawer(false); setMore(false); }, [path]);
+
   useEffect(() => {
     document.body.style.overflow = drawer ? 'hidden' : '';
     return () => { document.body.style.overflow = ''; };
   }, [drawer]);
 
+  // Escape closes the drawer; focus moves into it on open and back on close.
+  useEffect(() => {
+    if (!drawer) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setDrawer(false); };
+    window.addEventListener('keydown', onKey);
+    drawerRef.current?.querySelector<HTMLElement>('a, button')?.focus();
+    return () => window.removeEventListener('keydown', onKey);
+  }, [drawer]);
+
+  useEffect(() => {
+    if (!more) return;
+    const onDown = (e: globalThis.MouseEvent) => {
+      if (!moreRef.current?.contains(e.target as Node)) setMore(false);
+    };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMore(false); };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
+  }, [more]);
+
   return (
-    <div className="mkt">
-      <header className="mkt-header">
-        <StatusBar />
-        <div className="mkt-header-inner">
-          <MLink to="/" className="mkt-logo">
-            <span className="brand-mark">Ł</span>
-            <b>SILVER<span>HASH</span></b>
+    <div className="sh-site">
+      <a className="sh-skip" href="#main">Skip to content</a>
+      <ScrollProgress />
+      <StatusStrip />
+
+      <header className="sh-head">
+        <div className="sh-head-inner">
+          <MLink to="/" className="sh-lockup" onClick={() => setDrawer(false)}>
+            <BrandMark size={32} />
+            <BrandWordmark />
           </MLink>
-          <nav className="mkt-nav" aria-label="Primary">
-            {MKT_NAV.map(l => (
-              <MLink key={l.href} to={l.href} className={path === l.href ? 'active' : ''}>{l.label}</MLink>
+
+          <nav className="sh-nav" aria-label="Primary">
+            {PRIMARY_NAV.map(item => (
+              <MLink key={item.href} to={item.href} className="sh-nav-link" current={isCurrent(item.href)}>
+                {item.icon}
+                {item.label}
+              </MLink>
             ))}
+            <div className="sh-nav-more" ref={moreRef}>
+              <button
+                type="button"
+                className="sh-nav-link"
+                aria-expanded={more}
+                aria-haspopup="true"
+                onClick={() => setMore(v => !v)}
+                style={{ background: moreActive && !more ? 'rgba(34,211,238,0.1)' : undefined, color: moreActive && !more ? 'var(--sh-cyan)' : undefined }}
+              >
+                More
+                <ChevronDown size={13} style={{ transform: more ? 'rotate(180deg)' : undefined, transition: 'transform .18s' }} />
+              </button>
+              {more && (
+                <div className="sh-drop" role="menu">
+                  {SECONDARY_NAV.map(item => (
+                    <MLink key={item.href} to={item.href} onClick={() => setMore(false)}>
+                      {item.icon}
+                      <span>
+                        <b>{item.label}</b>
+                        {item.blurb && <small>{item.blurb}</small>}
+                      </span>
+                    </MLink>
+                  ))}
+                </div>
+              )}
+            </div>
           </nav>
-          <div className="mkt-actions">
-            <a className="login-link" href="#/login">Log in</a>
-            <a className="btn primary sm" href="#/signup">Get started</a>
-            <button className="icon-btn mkt-burger" onClick={() => setDrawer(true)} aria-label="Open menu"><Menu size={19} /></button>
+
+          <div className="sh-head-actions">
+            <a className="sh-login" href="#/login">Log in</a>
+            <a className="btn primary sm" href="#/signup">Create account</a>
+            <button
+              className="sh-burger"
+              onClick={() => setDrawer(true)}
+              aria-label="Open menu"
+              aria-expanded={drawer}
+            >
+              <Menu size={19} />
+            </button>
           </div>
         </div>
       </header>
 
       {drawer && (
-        <div className="mkt-drawer" role="dialog" aria-label="Menu">
-          <div className="mkt-drawer-head">
-            <span className="mkt-logo"><span className="brand-mark">Ł</span><b>SILVER<span>HASH</span></b></span>
-            <button className="icon-btn" onClick={() => setDrawer(false)} aria-label="Close menu"><X size={20} /></button>
+        <div className="sh-drawer" role="dialog" aria-modal="true" aria-label="Site menu" ref={drawerRef}>
+          <div className="sh-drawer-head">
+            <span className="sh-lockup">
+              <BrandMark size={30} />
+              <BrandWordmark />
+            </span>
+            <button className="sh-burger" style={{ display: 'inline-flex' }} onClick={() => setDrawer(false)} aria-label="Close menu">
+              <X size={20} />
+            </button>
           </div>
-          <MLink to="/" onClick={() => setDrawer(false)}>Home</MLink>
-          {MKT_NAV.map(l => <MLink key={l.href} to={l.href} onClick={() => setDrawer(false)}>{l.label}</MLink>)}
-          <a href="#/app/command">Open console</a>
-          <div className="drawer-cta">
+          <nav aria-label="Mobile">
+            <MLink to="/" onClick={() => setDrawer(false)}>
+              Home <small>Overview</small>
+            </MLink>
+            {ALL_NAV.map(item => (
+              <MLink key={item.href} to={item.href} onClick={() => setDrawer(false)} current={isCurrent(item.href)}>
+                {item.icon}
+                {item.label}
+              </MLink>
+            ))}
+            <a href="#/app/command">Open console <small>Sign-in required</small></a>
+          </nav>
+          <div className="sh-drawer-cta">
             <a className="btn secondary block" href="#/login">Log in</a>
-            <a className="btn primary block" href="#/signup">Get started</a>
+            <a className="btn primary block" href="#/signup">Create account</a>
           </div>
         </div>
       )}
 
-      <main className="mkt-main">{children}</main>
+      <main className="sh-main" id="main">
+        <Crumbs path={path} />
+        <PageIn key={path}>{children}</PageIn>
+      </main>
 
-      <footer className="footer-mkt">
-        <div className="footer-top">
-          <div className="footer-brandcol">
-            <MLink to="/" className="mkt-logo">
-              <span className="brand-mark">Ł</span>
-              <b>SILVER<span>HASH</span></b>
-            </MLink>
-            <p>
-              Hosted Litecoin mining built on real data: live network telemetry, transparent
-              estimate models and an immutable double-entry ledger. Capacity, payments and
-              payouts activate only when verified providers connect — nothing is simulated.
-            </p>
-            <div style={{ marginTop: 14, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <StatusPill tone="operational" label="Live data feeds" />
-              <StatusPill tone="not-connected" label="Mining capacity" />
-            </div>
-          </div>
-          <div className="footer-col">
-            <h4>Product</h4>
-            <MLink to="/how-it-works">How it works</MLink>
-            <MLink to="/mining-plans">Mining plans</MLink>
-            <MLink to="/pricing">Pricing</MLink>
-            <span className="soon">Calculator</span>
-            <span className="soon">Infrastructure</span>
-            <span className="soon">Security</span>
-          </div>
-          <div className="footer-col">
-            <h4>Company</h4>
-            <span className="soon">About</span>
-            <span className="soon">Team</span>
-            <span className="soon">Contact</span>
-            <span className="soon">Careers</span>
-            <span className="soon">System status</span>
-          </div>
-          <div className="footer-col">
-            <h4>Resources</h4>
-            <MLink to="/app/proof">Transparency center</MLink>
-            <span className="soon">Help center</span>
-            <span className="soon">Mining guides</span>
-            <span className="soon">API documentation</span>
-            <MLink to="/app/achievements">Fees &amp; rewards policy</MLink>
-          </div>
-          <div className="footer-col">
-            <h4>Legal</h4>
-            <span className="soon">Terms of service</span>
-            <span className="soon">Privacy policy</span>
-            <span className="soon">Withdrawal policy</span>
-            <span className="soon">Complaints</span>
-            <div className="footer-contactline">Support: channels publish with platform launch.</div>
-          </div>
-        </div>
-        <div className="footer-risk">
-          <div className="risk-notice">
-            <AlertTriangle size={15} />
-            <span>
-              <b>Risk disclosure.</b> Cryptocurrency mining returns are variable and not guaranteed.
-              Network difficulty, electricity costs, fees, and market conditions can reduce or
-              eliminate returns. Cryptocurrency involves risk, including loss of value. Do not
-              invest funds you cannot afford to lose. We will never ask for your seed phrase,
-              private keys, or one-time codes.
-            </span>
-          </div>
-        </div>
-        <div className="footer-bottom">
-          <div className="footer-bottom-inner">
-            <span>© {new Date().getFullYear()} SilverHash. All rights reserved.</span>
-            <span>Registered company details: not published yet.</span>
-            <span>
-              <a href="#/login" style={{ color: 'inherit' }}>Log in</a> · <a href="#/signup" style={{ color: 'inherit' }}>Create account</a>
-            </span>
-          </div>
-        </div>
-      </footer>
+      <Footer />
     </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Breadcrumbs                                                         */
+/* ------------------------------------------------------------------ */
+
+function Crumbs({ path }: { path: string }) {
+  if (path === '/') return null;
+  const item = ALL_NAV.find(i => i.href === path);
+  return (
+    <nav className="sh-crumbbar" aria-label="Breadcrumb">
+      <div className="sh-crumbbar-inner">
+        <MLink to="/">Home</MLink>
+        <ChevronRight size={11} aria-hidden="true" />
+        <span aria-current="page">{item?.label ?? 'Page'}</span>
+      </div>
+    </nav>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Footer                                                              */
+/* ------------------------------------------------------------------ */
+
+function Footer() {
+  return (
+    <footer className="sh-foot">
+      <div className="sh-foot-top">
+        <div className="sh-foot-brand">
+          <MLink to="/" className="sh-lockup">
+            <BrandMark size={34} />
+            <BrandWordmark />
+          </MLink>
+          <p>
+            Hosted Litecoin mining built on real data: live network telemetry, a transparent
+            estimate model and an append-only double-entry ledger. Capacity, payments and
+            payouts activate only when verified providers connect.
+          </p>
+          <div className="sh-foot-pills">
+            <StatusPill tone="operational" label="Data feeds" />
+            <StatusPill tone="operational" label="Accounts" />
+            <StatusPill tone="not-connected" label="Capacity" />
+          </div>
+        </div>
+
+        <div className="sh-foot-col">
+          <h4>Platform</h4>
+          <MLink to="/how-it-works">How it works</MLink>
+          <MLink to="/mining-plans">Mining plans</MLink>
+          <MLink to="/mining">Mining operations</MLink>
+          <MLink to="/pricing">Fees &amp; loyalty</MLink>
+          <MLink to="/calculator">Earnings calculator</MLink>
+          <MLink to="/infrastructure">Infrastructure</MLink>
+          <MLink to="/security">Security</MLink>
+        </div>
+
+        <div className="sh-foot-col">
+          <h4>Verify</h4>
+          <MLink to="/transparency">Transparency center</MLink>
+          <MLink to="/app/proof">Ledger &amp; proof</MLink>
+          <MLink to="/app/achievements">Rewards policy</MLink>
+          <MLink to="/about">About SilverHash</MLink>
+          <MLink to="/support">Support</MLink>
+        </div>
+
+        <div className="sh-foot-col">
+          <h4>Legal</h4>
+          <MLink to="/legal">Policies &amp; status</MLink>
+          <span className="soon">Terms of service <em>soon</em></span>
+          <span className="soon">Privacy policy <em>soon</em></span>
+          <span className="soon">Withdrawal policy <em>soon</em></span>
+          <span className="soon">Complaints <em>soon</em></span>
+        </div>
+      </div>
+
+      <div className="sh-foot-risk">
+        <div className="risk-notice">
+          <AlertTriangle size={15} aria-hidden="true" />
+          <span>
+            <b>Risk disclosure.</b> Cryptocurrency mining returns are variable and not guaranteed.
+            Network difficulty, electricity costs, fees and market conditions can reduce or
+            eliminate returns. Cryptocurrency involves risk, including loss of value. Do not
+            invest funds you cannot afford to lose. We will never ask for your seed phrase,
+            private keys, or one-time codes.
+          </span>
+        </div>
+      </div>
+
+      <div className="sh-foot-bottom">
+        <div className="sh-foot-bottom-inner">
+          <span>© {new Date().getFullYear()} SilverHash. All rights reserved.</span>
+          <span>Company registration details publish before any payment is enabled.</span>
+          <span>
+            <a href="#/login">Log in</a> · <a href="#/signup">Create account</a>
+          </span>
+        </div>
+      </div>
+    </footer>
   );
 }
