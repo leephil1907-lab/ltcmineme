@@ -41,10 +41,10 @@ export interface DepositOverview {
 const MESSAGES: Record<string, string> = {
   deposits_not_configured: 'Funding is not enabled on this deployment yet.',
   deposits_not_open:
-    'Deposits are closed right now: the Litecoin node is not connected, so no address can be issued. Nothing has been lost — try again shortly.',
+    'Deposits are closed right now because automatic monitoring is not ready. No new address can be issued yet.',
   address_generation_failed: 'The node could not issue an address. Try again in a moment.',
   deposit_watcher_not_configured:
-    'Automatic checking is not switched on, so deposits are credited on the platform’s regular pass.',
+    'Automatic deposit monitoring is not enabled. New deposit addresses are unavailable until it is ready.',
   rate_limited: 'Too many attempts in a short time. Wait a minute and try again.',
   authentication_required: 'Your session expired. Sign in again.',
 };
