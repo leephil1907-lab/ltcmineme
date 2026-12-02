@@ -20,6 +20,7 @@ const buckets = new Map();
 // switch are all present. Financial writes are never enabled by accident.
 const DEPOSIT_WATCHER_INTERVAL_MS = Number(process.env.DEPOSIT_WATCHER_INTERVAL_MS || 120_000);
 const DEPOSIT_REQUIRED_CONFIRMATIONS = Number(process.env.DEPOSIT_REQUIRED_CONFIRMATIONS || 6);
+const PAYOUT_RECONCILE_INTERVAL_MS = Number(process.env.PAYOUT_RECONCILE_INTERVAL_MS || 60_000);
 // Mining rewards run on their own switch. They need network data and a database;
 // without either, nothing is credited and the run says why.
 const MINING_EMISSIONS_INTERVAL_MS = Number(process.env.MINING_EMISSIONS_INTERVAL_MS || 600_000);
@@ -32,6 +33,29 @@ const depositWatcherEnabled =
   process.env.DEPOSIT_WATCHER_ENABLED === "true" &&
   litecoinConfigured() &&
   Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
+
+function startPayoutReconciliation() {
+  if (!litecoinConfigured() || !SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) return () => {};
+  let running = false;
+  const tick = async () => {
+    if (running) return;
+    running = true;
+    try {
+      const result = await createWithdrawalService().reconcileBroadcasts();
+      if (result.confirmed || result.errors.length) {
+        process.stdout.write(`payout reconciliation: ${JSON.stringify(result)}\\n`);
+      }
+    } catch (err) {
+      process.stderr.write(`payout reconciliation failed: ${err?.message || "unknown"}\\n`);
+    } finally {
+      running = false;
+    }
+  };
+  const timer = setInterval(tick, PAYOUT_RECONCILE_INTERVAL_MS);
+  if (typeof timer.unref === "function") timer.unref();
+  void tick();
+  return () => clearInterval(timer);
+}
 
 function createDepositWatcher() {
   return new DepositWatcher({
