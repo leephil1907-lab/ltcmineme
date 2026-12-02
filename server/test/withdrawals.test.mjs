@@ -19,9 +19,10 @@ const OTHER_ADDRESS = "LdP8Qox1VAhCzLJNqrr74YovaWYyNBUWvL";
 /** A node stub: addresses valid unless listed, sends succeed unless told otherwise. */
 function fakeNode({ invalid = [], sendFails = false, confirmations = 0 } = {}) {
   const sent = [];
+  let currentConfirmations = confirmations;
   const rpc = async (method, params = []) => {
     if (method === "validateaddress") return { isvalid: !invalid.includes(params[0]) };
-    if (method === "gettransaction") return { confirmations };
+    if (method === "gettransaction") return { confirmations: currentConfirmations };
     if (method === "sendtoaddress") {
       if (sendFails) throw new Error("insufficient funds in the node wallet");
       sent.push({ address: params[0], amount: params[1] });
@@ -29,7 +30,7 @@ function fakeNode({ invalid = [], sendFails = false, confirmations = 0 } = {}) {
     }
     throw new Error(`unexpected rpc ${method}`);
   };
-  return { rpc, sent };
+  return { rpc, sent, setConfirmations(value) { currentConfirmations = value; } };
 }
 
 async function setup({
@@ -199,10 +200,7 @@ test("broadcast payouts become confirmed only after three chain confirmations", 
   assert.equal(first.pending, 1);
   assert.equal((await service.summary(USER_ID)).history[0].status, "broadcasting");
 
-  node.rpc = async (method, params = []) => {
-    if (method === "gettransaction") return { confirmations: 3 };
-    throw new Error(`unexpected rpc ${method}`);
-  };
+  node.setConfirmations(3);
   const second = await service.reconcileBroadcasts();
   assert.equal(second.confirmed, 1);
   assert.equal((await service.summary(USER_ID)).history[0].status, "confirmed");
