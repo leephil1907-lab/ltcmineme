@@ -14,7 +14,7 @@ export default function StrategyLab() {
   const [hashrateGH, setHashrateGH] = useState(0);
   const [costUsd, setCostUsd] = useState(0);
   const [uptimePct, setUptimePct] = useState(97.5);
-  const [horizon, setMining period] = useState(180);
+  const [horizon, setHorizon] = useState(180);
   const [scenario, setScenario] = useState<Scenario>('base');
   const [reinvestPerGH, setReinvest] = useState(50);
   const [priceOverride, setPriceOverride] = useState<number | null>(null);
