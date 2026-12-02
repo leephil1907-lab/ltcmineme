@@ -37,7 +37,7 @@ export default function Marketplace() {
         </p>
         <span className="row" style={{ gap: 12 }}>
           <LiveTag feed={market} source={m?.source} />
-          {cfg && <LiveTag feed={inventory} source="platform DB" />}
+          {cfg && <LiveTag feed={inventory} source="plan listings" />}
         </span>
       </div>
 
