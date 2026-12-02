@@ -85,6 +85,7 @@ export function useAccountData() {
     const start = () => {
       if (timer !== undefined) window.clearInterval(timer);
       if (document.visibilityState === 'visible') {
+        setTick((n) => n + 1);
         timer = window.setInterval(refreshWhenVisible, 60_000);
       }
     };
