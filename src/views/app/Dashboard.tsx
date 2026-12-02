@@ -4,6 +4,7 @@ import { useFeed } from '../../engine/live';
 import { fetchOffers } from '../../engine/catalog';
 import { formatNumber, formatUsd } from '../../engine';
 import { latestPlan, payoutTotals, pendingDepositLtc, useAccountData } from '../../engine/account';
+import { useWithdrawals } from '../../engine/payouts';
 import type { Tab } from '../../Workspace';
 
 const LTC = (n: number) => n.toFixed(8);
@@ -17,6 +18,8 @@ export default function Dashboard({ onTab }: { onTab: (t: Tab) => void }) {
   const market = useLtcMarket();
   const price = market.data?.priceUsd ?? null;
   const catalog = useFeed('catalog.v1', fetchOffers, 600_000);
+  const withdrawals = useWithdrawals();
+  const daily = withdrawals.summary;
 
   const ltc = acct.balance?.LTC ?? 0;
   const usdt = acct.balance?.USDT ?? 0;
@@ -61,6 +64,18 @@ export default function Dashboard({ onTab }: { onTab: (t: Tab) => void }) {
             <b className={paid > 0 ? 'good' : undefined}>{LTC(paid)}</b>
           </div>
         </div>
+
+        {daily && (
+          <div className="cn-meter">
+            <div className="cn-meter-row">
+              <span>Today&apos;s withdrawal allowance</span>
+              <b>{LTC(daily.remainingTodayLtc)} left of {daily.dailyLtc}</b>
+            </div>
+            <div className="cn-bar">
+              <i style={{ width: daily.dailyLtc > 0 ? `${Math.min(100, (daily.remainingTodayLtc / daily.dailyLtc) * 100)}%` : '0%' }} />
+            </div>
+          </div>
+        )}
 
         <div className="cn-actions">
           <button className="cn-act primary" onClick={() => onTab('payouts')}>

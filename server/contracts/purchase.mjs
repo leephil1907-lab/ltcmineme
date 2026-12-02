@@ -196,6 +196,7 @@ export class ContractService {
     if (!contract) {
       contract = await this.db.insertContract({
         user_id: userId,
+        offer_id: offer.id,
         external_contract_ref: key,
         name: quote.quantity > 1 ? `${offer.name} × ${quote.quantity}` : offer.name,
         algorithm: "Scrypt",

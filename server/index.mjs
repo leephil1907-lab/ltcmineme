@@ -4,6 +4,7 @@ import { getLitecoinHealth, litecoinConfigured } from "./providers/litecoin-core
 import { getPoolHealth } from "./providers/pool-api.mjs";
 import { DepositWatcher } from "./deposits/watcher.mjs";
 import { ContractService, PAYABLE_ASSETS, userAccountCode } from "./contracts/purchase.mjs";
+import { WithdrawalService } from "./payouts/withdraw.mjs";
 import { createSupabaseDb } from "./db.mjs";
 
 const PORT = Number(process.env.PORT || 10000);
@@ -26,6 +27,19 @@ function createDepositWatcher() {
   return new DepositWatcher({
     db: createSupabaseDb(),
     requiredConfirmations: DEPOSIT_REQUIRED_CONFIRMATIONS,
+    logger: (message) => process.stdout.write(`${message}\n`)
+  });
+}
+
+/**
+ * Withdrawals: validate the address, hold the balance, then let the node send.
+ * Needs the same service-role credentials as purchases plus, for the send
+ * itself, a reachable Litecoin node.
+ */
+function createWithdrawalService() {
+  return new WithdrawalService({
+    db: createSupabaseDb(),
+    userAccountCode,
     logger: (message) => process.stdout.write(`${message}\n`)
   });
 }
@@ -428,6 +442,60 @@ async function handle(req, res) {
       send(res, status, {
         error: err?.code || "purchase_failed",
         message: err?.message || "The purchase could not be completed.",
+        ...(err?.detail && Object.keys(err.detail).length ? { detail: err.detail } : {})
+      });
+    }
+    return;
+  }
+
+  // Withdrawal screen data: balance, today's allowance and the last requests.
+  if (req.method === "GET" && url.pathname === "/api/v1/payouts") {
+    if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+      send(res, 503, {
+        error: "payouts_not_configured",
+        message: "Withdrawals require SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY on the API service."
+      });
+      return;
+    }
+    try {
+      send(res, 200, { ...(await createWithdrawalService().summary(user.id)), observedAt: new Date().toISOString() });
+    } catch (err) {
+      send(res, Number.isInteger(err?.status) ? err.status : 503, {
+        error: err?.code || "payouts_unavailable",
+        message: err?.message || "The withdrawal account could not be read."
+      });
+    }
+    return;
+  }
+
+  // Ask for LTC to an external address. The amount is held on the ledger before
+  // anything is sent, so a retry or a second tab cannot spend it twice.
+  if (req.method === "POST" && url.pathname === "/api/v1/payouts") {
+    if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+      send(res, 503, {
+        error: "payouts_not_configured",
+        message: "Withdrawals require SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY on the API service."
+      });
+      return;
+    }
+    let body;
+    try {
+      body = await readJsonBody(req);
+    } catch {
+      send(res, 400, { error: "invalid_json" });
+      return;
+    }
+    try {
+      const result = await createWithdrawalService().request({
+        userId: user.id,
+        amountLtc: body?.amount_ltc,
+        address: body?.address
+      });
+      send(res, result.sent ? 201 : 202, result);
+    } catch (err) {
+      send(res, Number.isInteger(err?.status) ? err.status : 500, {
+        error: err?.code || "withdrawal_failed",
+        message: err?.message || "The withdrawal could not be requested.",
         ...(err?.detail && Object.keys(err.detail).length ? { detail: err.detail } : {})
       });
     }

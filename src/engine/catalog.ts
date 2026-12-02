@@ -13,6 +13,7 @@ export interface MarketOffer {
   equipment: string | null;
   location: string | null;
   available_slots: number | null;
+  daily_withdrawal_ltc?: number | null;
   updated_at: string | null;
 }
 

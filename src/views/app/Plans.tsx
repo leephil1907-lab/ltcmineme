@@ -123,6 +123,9 @@ export default function Plans({ onDone }: { onDone: () => void }) {
                 <span>{o.hashrate_gh != null ? `${formatNumber(o.hashrate_gh, 0)} GH/s` : '—'}</span>
                 <span>{o.duration_days != null ? `${o.duration_days} days` : '—'}</span>
                 <span>{soldOut ? 'Sold out' : o.available_slots != null ? `${o.available_slots} left` : 'Available'}</span>
+                {o.daily_withdrawal_ltc != null && (
+                  <span style={{ color: 'var(--cyan)' }}>Withdraw {o.daily_withdrawal_ltc} LTC/day</span>
+                )}
               </div>
             </button>
           );
@@ -138,6 +141,7 @@ export default function Plans({ onDone }: { onDone: () => void }) {
                 <h3>{offer.name}</h3>
                 <p>
                   {formatNumber(offer.hashrate_gh ?? 0, 0)} GH/s for {offer.duration_days ?? '—'} days
+                  {offer.daily_withdrawal_ltc != null ? ` · withdraw ${offer.daily_withdrawal_ltc} LTC/day` : ''}
                 </p>
               </div>
               <button className="cn-round" onClick={() => !busy && setOffer(null)} aria-label="Close"><X size={16} /></button>

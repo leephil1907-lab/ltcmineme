@@ -14,6 +14,7 @@ export function createMemoryDb({ wallets = [] } = {}) {
   const audits = [];
   const offers = new Map();
   const contracts = new Map();
+  const payouts = new Map();
   let accountSeq = 0;
   let contractSeq = 0;
 
@@ -31,6 +32,7 @@ export function createMemoryDb({ wallets = [] } = {}) {
     audits,
     offers,
     contracts,
+    payouts,
 
     // ---- wallets & deposits (deposit watcher) ----
     async listWallets() {
@@ -55,6 +57,45 @@ export function createMemoryDb({ wallets = [] } = {}) {
       if (!current) throw new Error("deposit not found");
       deposits.set(txid, { ...current, ...patch });
       return { ...deposits.get(txid) };
+    },
+
+    // ---- payouts, allowances and contracts ----
+    async listActiveContracts(userId) {
+      return [...contracts.values()]
+        .filter((c) => c.user_id === userId && c.status === "active")
+        .map((c) => ({ id: c.id, offer_id: c.offer_id ?? null, name: c.name, status: c.status }));
+    },
+    async listPayoutsSince(userId, sinceIso) {
+      const since = new Date(sinceIso).getTime();
+      return [...payouts.values()]
+        .filter((p) => p.user_id === userId && new Date(p.created_at).getTime() >= since)
+        .map((p) => ({ id: p.id, amount_ltc: p.amount_ltc, status: p.status, created_at: p.created_at }));
+    },
+    async listPayoutsForUser(userId, limit = 25) {
+      return [...payouts.values()]
+        .filter((p) => p.user_id === userId)
+        .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+        .slice(0, limit)
+        .map((p) => ({ ...p }));
+    },
+    async insertPayout(row) {
+      const id = `payout-${payouts.size + 1}`;
+      const created = {
+        id,
+        fee_ltc: "0.00000000",
+        txid: null,
+        created_at: new Date().toISOString(),
+        status: "requested",
+        ...row
+      };
+      payouts.set(id, created);
+      return { ...created };
+    },
+    async updatePayout(id, patch) {
+      const current = payouts.get(id);
+      if (!current) return null;
+      payouts.set(id, { ...current, ...patch });
+      return { ...payouts.get(id) };
     },
 
     // ---- ledger ----

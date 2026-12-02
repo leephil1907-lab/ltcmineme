@@ -86,6 +86,49 @@ export function createSupabaseDb({ url = null, serviceKey = null, timeoutMs = 12
       );
     },
 
+    // ---- payouts & allowances ----
+    /** Active contracts, with the plan each one was bought from. */
+    async listActiveContracts(userId) {
+      const rows = await request(
+        `/mining_contracts?user_id=eq.${encode(userId)}&status=eq.active&select=id,offer_id,name,status,hashrate,hashrate_unit&order=created_at.desc`
+      );
+      return Array.isArray(rows) ? rows : [];
+    },
+
+    async listPayoutsSince(userId, sinceIso) {
+      const rows = await request(
+        `/payouts?user_id=eq.${encode(userId)}&created_at=gte.${encode(sinceIso)}&select=id,amount_ltc,status,created_at`
+      );
+      return Array.isArray(rows) ? rows : [];
+    },
+
+    async listPayoutsForUser(userId, limit = 25) {
+      const rows = await request(
+        `/payouts?user_id=eq.${encode(userId)}&select=*&order=created_at.desc&limit=${Number(limit) || 25}`
+      );
+      return Array.isArray(rows) ? rows : [];
+    },
+
+    async insertPayout(row) {
+      return first(
+        await request(`/payouts`, {
+          method: "POST",
+          body: row,
+          prefer: "return=representation"
+        })
+      );
+    },
+
+    async updatePayout(id, patch) {
+      return first(
+        await request(`/payouts?id=eq.${encode(id)}`, {
+          method: "PATCH",
+          body: { ...patch, updated_at: new Date().toISOString() },
+          prefer: "return=representation"
+        })
+      );
+    },
+
     // ---- ledger ----
     async getLedgerTransaction(idempotencyKey) {
       return first(

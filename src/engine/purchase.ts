@@ -13,6 +13,11 @@ const API_BASE = (env.VITE_API_BASE_URL || '').replace(/\/$/, '');
 export type PayAsset = 'LTC' | 'USDT';
 export const PAY_ASSETS: PayAsset[] = ['LTC', 'USDT'];
 
+/** Origin of the platform API, empty when this deployment has none. */
+export function apiBase(): string {
+  return API_BASE;
+}
+
 /** Purchases need the platform API; the static site alone cannot charge anyone. */
 export function purchaseConfigured(): boolean {
   return Boolean(API_BASE);

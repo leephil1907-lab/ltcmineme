@@ -118,11 +118,13 @@
 }
 .cn-act:hover { background: var(--surface-3); }
 .cn-act.primary {
-  background: var(--cyan);
+  /* A real, saturated action colour: the palette's silver accents read as
+     disabled when used for the main button. */
+  background: #2F5B96;
   border-color: transparent; color: #fff;
-  box-shadow: 0 6px 18px rgba(77, 131, 198, 0.28);
+  box-shadow: 0 6px 18px rgba(47, 91, 150, 0.38);
 }
-.cn-act.primary:hover { background: #5589cc; }
+.cn-act.primary:hover { background: #3A6BAE; }
 .cn-act:disabled { opacity: 0.8; cursor: not-allowed; }
 .cn-act.primary:disabled {
   background: var(--surface-3); color: var(--muted);
