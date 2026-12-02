@@ -117,7 +117,7 @@ export default function Intelligence() {
       </div>
 
       <div className="stack">
-        <Panel title="Estimated rewards" sub={ready ? `${formatNumber(a.durationDays, 0)}-day horizon · ${scenario} scenario` : 'Awaiting inputs'}
+        <Panel title="Estimated rewards" sub={ready ? `${formatNumber(a.durationDays, 0)}-day horizon · ${scenario} scenario` : 'Add your mining details'}
           action={<PreviewTag>Estimate only</PreviewTag>}>
           {!ready && (
             <div className="empty-state">
@@ -156,7 +156,7 @@ export default function Intelligence() {
           )}
         </Panel>
 
-        <Panel title="Model transparency" sub="What this engine does and does not claim">
+        <Panel title="How reward estimates work" sub="What the calculator includes and what it cannot predict">
           <div className="methodology" style={{ fontSize: 12.3 }}>
             <b>Method.</b> Rewards integrate the Scrypt issuance constant (3,600 LTC/day at 6.25 LTC per 150-second
             block) against your share of network hashrate implied by difficulty, with a per-day difficulty ramp per
