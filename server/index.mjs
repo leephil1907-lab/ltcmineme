@@ -445,6 +445,36 @@ async function handle(req, res) {
       });
       return;
     }
+    if (req.method === "GET" && url.pathname === "/api/admin/payouts") {
+      if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+        send(res, 503, { error: "payouts_not_configured" });
+        return;
+      }
+      try {
+        const payouts = await createSupabaseDb().listPayoutsForAdmin();
+        send(res, 200, { payouts, observedAt: new Date().toISOString() });
+      } catch (err) {
+        send(res, 503, { error: "payouts_unavailable", message: err?.message || "Payouts could not be loaded." });
+      }
+      return;
+    }
+    const approveMatch = url.pathname.match(/^\\/api\\/admin\\/payouts\\/([^/]+)\\/approve$/);
+    if (req.method === "POST" && approveMatch) {
+      if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+        send(res, 503, { error: "payouts_not_configured" });
+        return;
+      }
+      try {
+        const result = await createWithdrawalService().approve(decodeURIComponent(approveMatch[1]), user.id);
+        send(res, 200, result);
+      } catch (err) {
+        send(res, Number.isInteger(err?.status) ? err.status : 502, {
+          error: err?.code || "payout_approval_failed",
+          message: err?.message || "The payout could not be approved."
+        });
+      }
+      return;
+    }
     // Manual reconciliation, so an operator can run a pass without waiting for
     // the interval. Same code path, same idempotency guarantees.
     if (req.method === "POST" && url.pathname === "/api/admin/deposits/sync") {
