@@ -2,11 +2,11 @@ import { Badge, EmptyState, Panel } from '../components/ui';
 import { DISCLOSURES } from '../engine/policy';
 
 const CRITERIA = [
-  ['Ownership or lease evidence', 'Documented proof that the operator controls the site and the machines deployed there.'],
+  ['Location verification', 'We check that the listed mining location and equipment can be independently confirmed.'],
   ['Physical verification', 'On-site (or supervised remote) inspection of the declared capacity, serialised where possible.'],
-  ['Energy contract check', 'Verified power agreement at the declared capacity and tariff band.'],
+  ['Power availability', 'We check that the location has a suitable and documented power supply.'],
   ['90-day uptime observation', 'Independently measured availability before any operational status is granted.'],
-  ['Cooling & infrastructure audit', 'Electrical redundancy, cooling design and fire suppression reviewed against insurance requirements.'],
+  ['Equipment and safety checks', 'We review the equipment, cooling and basic site safety before listing a location.'],
 ];
 
 export default function Facilities() {
