@@ -136,6 +136,13 @@ export function createSupabaseDb({ url = null, serviceKey = null, timeoutMs = 12
       return Array.isArray(rows) ? rows : [];
     },
 
+    async listBroadcastingPayouts(limit = 250) {
+      const rows = await request(
+        `/payouts?status=eq.broadcasting&txid=not.is.null&select=id,user_id,amount_ltc,txid,status&order=updated_at.asc&limit=${Number(limit) || 250}`
+      );
+      return Array.isArray(rows) ? rows : [];
+    },
+
     async listPayoutsForUser(userId, limit = 25) {
       const rows = await request(
         `/payouts?user_id=eq.${encode(userId)}&select=*&order=created_at.desc&limit=${Number(limit) || 25}`
