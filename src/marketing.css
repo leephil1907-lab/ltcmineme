@@ -839,3 +839,45 @@
   .sh-ticker-item, .sh-instrument-led { animation: none !important; }
   .sh-card:hover, .sh-plan:hover { transform: none; box-shadow: none; }
 }
+
+/* ------------------------------------------------------------------ */
+/* Phone polish                                                        */
+/* ------------------------------------------------------------------ */
+@media (max-width: 640px) {
+  .sh-wrap { padding: 0 16px; }
+  .sh-hero { padding: 26px 0 30px; }
+  .sh-h1 { font-size: clamp(29px, 9.2vw, 38px); line-height: 1.08; }
+  .sh-lede { font-size: 15px; line-height: 1.6; }
+  .sh-band { padding: 46px 0; }
+  .sh-band.tight { padding: 30px 0; }
+  .sh-hero-cta .btn { width: 100%; justify-content: center; }
+  .sh-page-hero-actions { flex-wrap: wrap; }
+  .sh-readouts { grid-template-columns: 1fr; row-gap: 16px; }
+  .sh-readout { border-left: 0; padding-left: 0; }
+  .sh-instrument-body { padding: 14px 12px; }
+  .sh-card { padding: 18px; }
+  .sh-foot-top { grid-template-columns: 1fr; }
+  /* The ticker becomes an edge-to-edge strip you swipe through. */
+  .sh-ticker-shell { margin: 0 -16px; }
+  .sh-ticker { border-left: 0; border-right: 0; border-radius: 0; }
+  .sh-ticker-item { padding: 9px 12px; }
+}
+
+/* Console tables stack into cards on phones, labelled per cell. */
+@media (max-width: 700px) {
+  .data-table thead { display: none; }
+  .data-table, .data-table tbody, .data-table tr, .data-table td { display: block; width: 100%; }
+  .data-table tr {
+    border: 1px solid var(--line); border-radius: 12px; margin-bottom: 10px;
+    padding: 10px 12px; background: var(--surface-2);
+  }
+  .data-table td {
+    border: 0; padding: 6px 0; display: flex; justify-content: space-between;
+    gap: 14px; align-items: baseline; text-align: right;
+  }
+  .data-table td[data-label]::before {
+    content: attr(data-label); color: var(--muted); font-size: 11px;
+    letter-spacing: 0.04em; text-transform: uppercase; text-align: left;
+  }
+  .data-table td .btn { width: auto; }
+}

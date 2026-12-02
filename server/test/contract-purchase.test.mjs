@@ -12,13 +12,15 @@ import assert from "node:assert/strict";
 
 import { server as stub } from "../stub/ltc-node.mjs";
 import { litecoinRpc } from "../providers/litecoin-core.mjs";
-import { DepositWatcher, userAccountCode, depositIdempotencyKey } from "../deposits/watcher.mjs";
+import { DepositWatcher, depositIdempotencyKey, formatAmount } from "../deposits/watcher.mjs";
 import {
   ContractService,
   PurchaseError,
-  REVENUE_ACCOUNT_CODE,
+  REVENUE_ACCOUNT_CODES,
+  CUSTODY_ACCOUNT_CODES,
   quotePurchase,
-  round8
+  round8,
+  userAccountCode
 } from "../contracts/purchase.mjs";
 import { createMemoryDb } from "./helpers/memory-db.mjs";
 
@@ -80,6 +82,26 @@ async function fund(db, watcher, amount) {
   return txid;
 }
 
+/** Credit a USDT balance directly, as a confirmed USDT deposit would. */
+async function fundUsdt(db, amount) {
+  const custody = await db.ensureAccount({
+    code: CUSTODY_ACCOUNT_CODES.USDT, accountType: "asset", asset: "USDT"
+  });
+  const user = await db.ensureAccount({
+    code: userAccountCode(USER_ID, "USDT"), accountType: "liability", ownerUserId: USER_ID, asset: "USDT"
+  });
+  await db.postLedger({
+    idempotencyKey: `usdt-seed-${String(amount).replace(".", "-")}`,
+    eventType: "deposit",
+    asset: "USDT",
+    entries: [
+      { account_id: custody.id, direction: "debit", amount: formatAmount(amount), user_id: USER_ID },
+      { account_id: user.id, direction: "credit", amount: formatAmount(amount), user_id: USER_ID }
+    ],
+    metadata: {}
+  });
+}
+
 const balanceOf = async (db) => {
   const account = db.accounts.get(userAccountCode(USER_ID));
   return account ? round8(await db.getAccountBalance(account.id)) : 0;
@@ -90,8 +112,8 @@ const balanceOf = async (db) => {
 test("quotePurchase converts a USD price at the live rate", () => {
   const quote = quotePurchase({ offer: REFERENCE_OFFER, quantity: 2, ltcUsdPrice: 50 });
   assert.equal(quote.priceUsd, 200);
-  assert.equal(quote.amountLtc, 4);
-  assert.equal(quote.amountLtcText, "4.00000000");
+  assert.equal(quote.amount, 4);
+  assert.equal(quote.amountText, "4.00000000");
   assert.equal(quote.hashrateGh, 2);
   assert.equal(quote.durationDays, 30);
 });
@@ -139,7 +161,7 @@ test("a confirmed deposit funds a purchase that activates the contract", async (
   });
 
   assert.equal(result.replayed, false);
-  assert.equal(result.quote.amountLtc, 2);
+  assert.equal(result.quote.amount, 2);
   assert.equal(result.contract.status, "active");
   assert.ok(result.contract.starts_at, "contract start is stamped");
   assert.ok(result.contract.ends_at, "contract end is stamped from the term");
@@ -155,7 +177,7 @@ test("a confirmed deposit funds a purchase that activates the contract", async (
   assert.equal(await balanceOf(db), 3);
 
   // Ledger: two entries, balanced, user debited and revenue credited.
-  const purchaseTxn = db.ledgerTransactions.get("contract:buy-reference-plan-1");
+  const purchaseTxn = db.ledgerTransactions.get("LTC:contract:buy-reference-plan-1");
   assert.ok(purchaseTxn);
   assert.equal(purchaseTxn.eventType, "contract_purchase");
   assert.equal(purchaseTxn.rows.length, 2);
@@ -164,7 +186,7 @@ test("a confirmed deposit funds a purchase that activates the contract", async (
   assert.equal(debit.amount, "2.00000000");
   assert.equal(credit.amount, "2.00000000");
   assert.equal(db.accounts.get(userAccountCode(USER_ID)).id, debit.account_id);
-  assert.equal(db.accounts.get(REVENUE_ACCOUNT_CODE).id, credit.account_id);
+  assert.equal(db.accounts.get(REVENUE_ACCOUNT_CODES.LTC).id, credit.account_id);
 
   // The rate used is recorded, so the charge can be audited later.
   assert.equal(purchaseTxn.metadata.ltc_usd, 50);
@@ -230,7 +252,7 @@ test("a crash after posting but before activation resumes instead of charging tw
 
   // Simulate a process that reserved the contract and posted, then died.
   const userAccount = db.accounts.get(userAccountCode(USER_ID));
-  const revenue = await db.ensureAccount({ code: REVENUE_ACCOUNT_CODE, accountType: "revenue" });
+  const revenue = await db.ensureAccount({ code: REVENUE_ACCOUNT_CODES.LTC, accountType: "revenue" });
   const quote = quotePurchase({ offer: REFERENCE_OFFER, quantity: 1, ltcUsdPrice: 50 });
   await db.insertContract({
     user_id: USER_ID,
@@ -240,17 +262,17 @@ test("a crash after posting but before activation resumes instead of charging tw
     hashrate: quote.hashrateGh,
     hashrate_unit: "GH/s",
     status: "pending",
-    principal_ltc: quote.amountLtcText,
+    principal_ltc: quote.amountText,
     starts_at: null,
     ends_at: null
   });
   await db.postLedger({
-    idempotencyKey: "contract:buy-crash-resume",
+    idempotencyKey: "LTC:contract:buy-crash-resume",
     eventType: "contract_purchase",
     asset: "LTC",
     entries: [
-      { account_id: userAccount.id, direction: "debit", amount: quote.amountLtcText, user_id: USER_ID },
-      { account_id: revenue.id, direction: "credit", amount: quote.amountLtcText, user_id: USER_ID }
+      { account_id: userAccount.id, direction: "debit", amount: quote.amountText, user_id: USER_ID },
+      { account_id: revenue.id, direction: "credit", amount: quote.amountText, user_id: USER_ID }
     ],
     metadata: { offer_id: OFFER_ID, contract_ref: "buy-crash-resume" }
   });
@@ -353,8 +375,128 @@ test("a purchase at a different rate charges the quoted LTC amount", async () =>
     ltcUsdPrice: 80
   });
 
-  assert.equal(result.quote.amountLtc, 1.25);
+  assert.equal(result.quote.amount, 1.25);
   assert.equal(result.contract.principal_ltc, "1.25000000");
   assert.equal(await balanceOf(db), 3.75);
-  assert.equal(db.ledgerTransactions.get("contract:buy-rate-80").metadata.ltc_usd, 80);
+  assert.equal(db.ledgerTransactions.get("LTC:contract:buy-rate-80").metadata.ltc_usd, 80);
+});
+
+// ---- USDT settlement -------------------------------------------------------
+
+test("quotePurchase prices a USDT purchase 1:1 with USD", () => {
+  const quote = quotePurchase({ offer: REFERENCE_OFFER, quantity: 2, asset: "USDT" });
+  assert.equal(quote.asset, "USDT");
+  assert.equal(quote.priceUsd, 200);
+  assert.equal(quote.amount, 200);
+  assert.equal(quote.amountText, "200.00000000");
+  assert.equal(quote.ltcUsd, null, "no LTC rate is needed or recorded");
+});
+
+test("quotePurchase rejects assets other than LTC and USDT", () => {
+  assert.throws(
+    () => quotePurchase({ offer: REFERENCE_OFFER, quantity: 1, ltcUsdPrice: 50, asset: "BTC" }),
+    (err) => err instanceof PurchaseError && err.code === "unsupported_asset"
+  );
+  assert.throws(
+    () => quotePurchase({ offer: REFERENCE_OFFER, quantity: 1, ltcUsdPrice: 50, asset: "ETH" }),
+    (err) => err instanceof PurchaseError && err.code === "unsupported_asset"
+  );
+});
+
+test("a USDT balance buys a plan and posts a USDT transaction", async () => {
+  const { db, watcher, contracts } = setup();
+  await fund(db, watcher, 5);          // LTC balance exists too
+  await fundUsdt(db, 250);             // 250 USDT; plan is 100 USD
+
+  const ltcBefore = await balanceOf(db);
+  const result = await contracts.purchase({
+    userId: USER_ID,
+    offerId: OFFER_ID,
+    quantity: 1,
+    idempotencyKey: "buy-with-usdt",
+    asset: "USDT"
+  });
+
+  assert.equal(result.quote.asset, "USDT");
+  assert.equal(result.quote.amount, 100);
+  assert.equal(result.contract.status, "active");
+  assert.equal(result.contract.principal_ltc, null, "no LTC principal for a USDT purchase");
+
+  const txn = db.ledgerTransactions.get("USDT:contract:buy-with-usdt");
+  assert.ok(txn, "the posting is keyed by asset and purchase key");
+  assert.equal(db.ledgerTransactions.has("LTC:contract:buy-with-usdt"), false, "no LTC posting with the same key");
+  assert.equal(txn.asset, "USDT");
+  assert.equal(txn.metadata.asset, "USDT");
+
+  const usdtAccount = db.accounts.get(userAccountCode(USER_ID, "USDT"));
+  const usdtBalance = await db.getAccountBalance(usdtAccount.id);
+  assert.equal(round8(usdtBalance), 150, "250 - 100 USDT");
+  assert.equal(await balanceOf(db), ltcBefore, "the LTC balance is untouched");
+});
+
+test("a USDT purchase cannot spend an LTC-only balance", async () => {
+  const { db, watcher, contracts } = setup();
+  await fund(db, watcher, 50); // plenty of LTC, no USDT
+
+  await assert.rejects(
+    contracts.purchase({
+      userId: USER_ID,
+      offerId: OFFER_ID,
+      quantity: 1,
+      idempotencyKey: "usdt-without-usdt",
+      asset: "USDT"
+    }),
+    (err) =>
+      err instanceof PurchaseError &&
+      err.code === "insufficient_funds" &&
+      err.detail.asset === "USDT" &&
+      err.detail.available === "0.00000000"
+  );
+  assert.equal(db.contracts.size, 0);
+});
+
+test("an unsupported asset is refused before anything is read or written", async () => {
+  const { db, watcher, contracts } = setup();
+  await fund(db, watcher, 5);
+
+  await assert.rejects(
+    contracts.purchase({
+      userId: USER_ID,
+      offerId: OFFER_ID,
+      quantity: 1,
+      idempotencyKey: "buy-with-btc",
+      asset: "BTC"
+    }),
+    (err) => err instanceof PurchaseError && err.code === "unsupported_asset"
+  );
+  assert.equal(db.contracts.size, 0);
+});
+
+test("USDT and LTC purchases of the same plan charge their own currencies", async () => {
+  const { db, watcher, contracts } = setup();
+  await fund(db, watcher, 5);
+  await fundUsdt(db, 500);
+
+  const ltc = await contracts.purchase({
+    userId: USER_ID, offerId: OFFER_ID, quantity: 1,
+    idempotencyKey: "dual-asset-ltc", ltcUsdPrice: 50, asset: "LTC"
+  });
+  const usdt = await contracts.purchase({
+    userId: USER_ID, offerId: OFFER_ID, quantity: 1,
+    idempotencyKey: "dual-asset-usdt", asset: "USDT"
+  });
+
+  assert.equal(ltc.quote.asset, "LTC");
+  assert.equal(ltc.quote.amount, 2);
+  assert.equal(usdt.quote.asset, "USDT");
+  assert.equal(usdt.quote.amount, 100);
+
+  // Two separate transactions, each in its own asset, both balanced.
+  const ltcTxn = db.ledgerTransactions.get("LTC:contract:dual-asset-ltc");
+  const usdtTxn = db.ledgerTransactions.get("USDT:contract:dual-asset-usdt");
+  assert.ok(ltcTxn && usdtTxn);
+  assert.equal(ltcTxn.asset, "LTC");
+  assert.equal(usdtTxn.asset, "USDT");
+  assert.equal(db.contracts.size, 2);
+  assert.equal(db.offers.get(OFFER_ID).available_slots, 3);
 });

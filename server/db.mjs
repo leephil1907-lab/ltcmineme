@@ -99,16 +99,16 @@ export function createSupabaseDb({ url = null, serviceKey = null, timeoutMs = 12
      * Return an existing account by code or create it. Account creation is
      * additive only: a code is never repointed at a different owner.
      */
-    async ensureAccount({ code, accountType, ownerUserId = null }) {
+    async ensureAccount({ code, accountType, ownerUserId = null, asset = "LTC" }) {
       const existing = await request(
-        `/ledger_accounts?account_code=eq.${encode(code)}&select=id,account_code,account_type&limit=1`
+        `/ledger_accounts?account_code=eq.${encode(code)}&select=id,account_code,account_type,asset&limit=1`
       );
       if (Array.isArray(existing) && existing.length) return existing[0];
       const payload = {
         account_code: code,
         account_type: accountType,
         owner_user_id: ownerUserId,
-        asset: "LTC"
+        asset
       };
       try {
         const created = await request(`/ledger_accounts`, {
@@ -120,7 +120,7 @@ export function createSupabaseDb({ url = null, serviceKey = null, timeoutMs = 12
       } catch (err) {
         // Another worker created it first (unique account_code): re-read.
         const raced = await request(
-          `/ledger_accounts?account_code=eq.${encode(code)}&select=id,account_code,account_type&limit=1`
+          `/ledger_accounts?account_code=eq.${encode(code)}&select=id,account_code,account_type,asset&limit=1`
         );
         if (Array.isArray(raced) && raced.length) return raced[0];
         throw err;

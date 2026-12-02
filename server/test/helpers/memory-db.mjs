@@ -62,14 +62,14 @@ export function createMemoryDb({ wallets = [] } = {}) {
       const row = ledgerTransactions.get(key);
       return row ? { id: row.id, eventType: row.eventType, asset: row.asset } : null;
     },
-    async ensureAccount({ code, accountType, ownerUserId = null }) {
+    async ensureAccount({ code, accountType, ownerUserId = null, asset = "LTC" }) {
       if (accounts.has(code)) return { ...accounts.get(code) };
       const account = {
         id: `acct-${++accountSeq}`,
         account_code: code,
         account_type: accountType,
         owner_user_id: ownerUserId,
-        asset: "LTC"
+        asset
       };
       accounts.set(code, account);
       return { ...account };
@@ -84,9 +84,11 @@ export function createMemoryDb({ wallets = [] } = {}) {
       if (!Array.isArray(rows) || rows.length < 2) {
         throw new Error("At least two ledger entries are required.");
       }
-      const known = new Set([...accounts.values()].map((a) => a.id));
+      const known = new Map([...accounts.values()].map((a) => [a.id, a]));
       for (const row of rows) {
-        if (!row.account_id || !known.has(row.account_id)) {
+        const account = known.get(row.account_id);
+        // Mirrors the SQL guard: every account must exist and carry the same asset.
+        if (!account || (account.asset || "LTC") !== (asset || "LTC")) {
           throw new Error("Every ledger account must exist and use the transaction asset.");
         }
         if (row.direction !== "debit" && row.direction !== "credit") {

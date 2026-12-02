@@ -1,18 +1,17 @@
 // Contract purchase client.
 //
-// Talks to the platform API's purchase endpoint. The browser never computes the
-// LTC amount that gets charged — the server quotes it from the live rate and
-// returns the amount, the rate and the ledger transaction. This module only
-// displays what the server decided, so the number a user sees is the number
-// that was posted.
-//
-// Every refusal the server can return has a code, and each is surfaced as
-// plain language rather than a generic failure.
+// Settlement is LTC or USDT only. The browser never computes the amount that
+// gets charged — the server quotes it and returns the figure it posted. This
+// module displays the server's decision, and keeps the retry key stable so a
+// failed attempt can be retried without risking a second charge.
 
 type Env = Record<string, string | undefined>;
 const env: Env = (import.meta as unknown as { env?: Env }).env ?? {};
 
 const API_BASE = (env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+
+export type PayAsset = 'LTC' | 'USDT';
+export const PAY_ASSETS: PayAsset[] = ['LTC', 'USDT'];
 
 /** Purchases need the platform API; the static site alone cannot charge anyone. */
 export function purchaseConfigured(): boolean {
@@ -32,11 +31,13 @@ export class PurchaseFailure extends Error {
 
 const MESSAGES: Record<string, string> = {
   purchases_not_configured: 'Purchases are not enabled on this deployment yet.',
-  price_unavailable: 'The LTC/USD rate could not be reached, so no amount can be quoted. Nothing was charged.',
-  insufficient_funds: 'Your available balance does not cover this plan. Deposit first, then try again.',
+  balance_not_configured: 'Balances are not enabled on this deployment yet.',
+  price_unavailable: 'The LTC price could not be reached, so no amount can be quoted. Nothing was charged.',
+  insufficient_funds: 'That is more than your available balance. Add funds, then try again.',
   offer_sold_out: 'This plan sold out before your purchase completed.',
   offer_incomplete: 'This plan is missing a published price, hashrate or term, so it cannot be sold.',
   offer_not_found: 'That plan is no longer published.',
+  unsupported_asset: 'Contracts can only be paid in LTC or USDT.',
   invalid_quantity: 'Enter a whole number of slots between 1 and 50.',
   idempotency_key_required: 'The request was missing a purchase key. Reload and try again.',
   authentication_required: 'Your session expired. Sign in again to continue.',
@@ -69,35 +70,45 @@ async function call<T>(path: string, token: string, init: RequestInit = {}, time
       throw new PurchaseFailure(code, String(body.message ?? MESSAGES[code] ?? ''), (body.detail as Record<string, unknown>) ?? {});
     }
     return body as T;
+  } catch (err) {
+    // A network failure is not a refusal: say so plainly rather than blaming the plan.
+    if (err instanceof PurchaseFailure) throw err;
+    throw new PurchaseFailure('network_error', 'Could not reach the purchase service. Check your connection and try again.');
   } finally {
     clearTimeout(timer);
   }
 }
 
 export interface BalanceReadout {
-  availableLtc: number;
-  accountCode: string;
+  balances: Record<PayAsset, number>;
+  accounts: Record<string, string>;
   observedAt: string;
 }
 
 export async function fetchBalance(token: string): Promise<BalanceReadout> {
-  const body = await call<{ availableLtc?: number; accountCode?: string; observedAt?: string }>(
-    '/api/v1/balance',
-    token,
-  );
+  const body = await call<{
+    balances?: Partial<Record<PayAsset, number>>;
+    accounts?: Record<string, string>;
+    availableLtc?: number;
+    observedAt?: string;
+  }>('/api/v1/balance', token);
   return {
-    availableLtc: typeof body.availableLtc === 'number' ? body.availableLtc : 0,
-    accountCode: body.accountCode ?? '',
+    balances: {
+      LTC: typeof body.balances?.LTC === 'number' ? body.balances.LTC : body.availableLtc ?? 0,
+      USDT: typeof body.balances?.USDT === 'number' ? body.balances.USDT : 0,
+    },
+    accounts: body.accounts ?? {},
     observedAt: body.observedAt ?? new Date().toISOString(),
   };
 }
 
 export interface PurchaseQuote {
+  asset: PayAsset;
   quantity: number;
   priceUsd: number;
-  ltcUsd: number;
-  amountLtc: number;
-  amountLtcText: string;
+  ltcUsd: number | null;
+  amount: number;
+  amountText: string;
   hashrateGh: number;
   durationDays: number;
 }
@@ -120,19 +131,24 @@ export interface PurchaseResult {
   replayed: boolean;
 }
 
-/** A fresh key per attempt: a retry of the same key can never double-charge. */
-export function newPurchaseKey(offerId: string): string {
+/**
+ * A key that stays stable while the user retries. Generated once per
+ * plan+quantity+asset attempt, so a timeout followed by a retry cannot charge
+ * twice — the server returns the same contract instead.
+ */
+export function newPurchaseKey(parts: { offerId: string; quantity: number; asset: PayAsset }): string {
   const random =
     typeof crypto !== 'undefined' && 'randomUUID' in crypto
       ? crypto.randomUUID()
-      : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-  return `buy:${offerId}:${random}`;
+      : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+  return `buy:${parts.asset}:${parts.offerId}:${parts.quantity}:${random}`;
 }
 
 export async function buyPlan(options: {
   token: string;
   offerId: string;
   quantity: number;
+  asset: PayAsset;
   idempotencyKey: string;
 }): Promise<PurchaseResult> {
   return call<PurchaseResult>('/api/v1/contracts/purchase', options.token, {
@@ -140,6 +156,7 @@ export async function buyPlan(options: {
     body: JSON.stringify({
       offer_id: options.offerId,
       quantity: options.quantity,
+      asset: options.asset,
       idempotency_key: options.idempotencyKey,
     }),
   });

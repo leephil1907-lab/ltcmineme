@@ -2,8 +2,8 @@ import http from "node:http";
 import { randomUUID } from "node:crypto";
 import { getLitecoinHealth, litecoinConfigured } from "./providers/litecoin-core.mjs";
 import { getPoolHealth } from "./providers/pool-api.mjs";
-import { DepositWatcher, userAccountCode } from "./deposits/watcher.mjs";
-import { ContractService } from "./contracts/purchase.mjs";
+import { DepositWatcher } from "./deposits/watcher.mjs";
+import { ContractService, PAYABLE_ASSETS, userAccountCode } from "./contracts/purchase.mjs";
 import { createSupabaseDb } from "./db.mjs";
 
 const PORT = Number(process.env.PORT || 10000);
@@ -359,15 +359,24 @@ async function handle(req, res) {
     }
     try {
       const db = createSupabaseDb();
-      const account = await db.ensureAccount({
-        code: userAccountCode(user.id),
-        accountType: "liability",
-        ownerUserId: user.id
-      });
-      const balance = await db.getAccountBalance(account.id);
+      // One balance per settlement asset. Contracts are payable in LTC or USDT
+      // only; no other asset is read or reported.
+      const balances = {};
+      const accounts = {};
+      for (const asset of PAYABLE_ASSETS) {
+        const account = await db.ensureAccount({
+          code: userAccountCode(user.id, asset),
+          accountType: "liability",
+          ownerUserId: user.id,
+          asset
+        });
+        balances[asset] = Number(Number(await db.getAccountBalance(account.id)).toFixed(8));
+        accounts[asset] = account.account_code;
+      }
       send(res, 200, {
-        availableLtc: Number(Number(balance).toFixed(8)),
-        accountCode: account.account_code,
+        balances,
+        accounts,
+        availableLtc: balances.LTC,
         observedAt: new Date().toISOString()
       });
     } catch {
@@ -410,7 +419,8 @@ async function handle(req, res) {
         offerId: String(body?.offer_id || ""),
         quantity: Number(body?.quantity ?? 1),
         idempotencyKey: String(body?.idempotency_key || ""),
-        ltcUsdPrice: market?.priceUsd
+        ltcUsdPrice: market?.priceUsd,
+        asset: String(body?.asset || "LTC").toUpperCase()
       });
       send(res, result.replayed ? 200 : 201, result);
     } catch (err) {

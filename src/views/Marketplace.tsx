@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, PackageSearch, ShoppingCart, Wallet } from 'lucide-react';
 import { LiveTag } from '../components/LiveTag';
 import { Badge, EmptyState, Panel, SkeletonBlock } from '../components/ui';
@@ -8,6 +8,7 @@ import { catalogConfig, fetchOffers } from '../engine/catalog';
 import type { MarketOffer } from '../engine/catalog';
 import { useFeed, useLtcMarket } from '../engine/live';
 import {
+  PAY_ASSETS,
   PurchaseFailure,
   buyPlan,
   describePurchaseError,
@@ -15,22 +16,22 @@ import {
   newPurchaseKey,
   purchaseConfigured,
 } from '../engine/purchase';
-import type { BalanceReadout, PurchaseResult } from '../engine/purchase';
+import type { BalanceReadout, PayAsset, PurchaseResult } from '../engine/purchase';
 
 function OfferRow({ o, onSelect }: { o: MarketOffer; onSelect: (offer: MarketOffer) => void }) {
   const soldOut = o.available_slots != null && o.available_slots <= 0;
   const sellable = o.price_usd != null && o.hashrate_gh != null && o.duration_days != null && !soldOut;
   return (
     <tr>
-      <td><b>{o.name}</b>{o.tier ? <span className="tx-ref" style={{ marginLeft: 8 }}>{o.tier}</span> : null}</td>
-      <td className="num">{o.hashrate_gh != null ? `${formatNumber(o.hashrate_gh, 2)} GH/s` : '—'}</td>
-      <td className="num">{o.duration_days != null ? `${o.duration_days} d` : '—'}</td>
-      <td className="num">{o.price_usd != null ? formatUsd(o.price_usd) : '—'}</td>
-      <td className="num">{o.maintenance_per_gh_day_usd != null ? `$${o.maintenance_per_gh_day_usd.toFixed(4)}/GH/d` : '—'}</td>
-      <td>{o.equipment ?? '—'}</td>
-      <td>{o.location ?? '—'}</td>
-      <td className="num">{o.available_slots != null ? formatNumber(o.available_slots, 0) : '—'}</td>
-      <td>
+      <td data-label="Plan"><b>{o.name}</b>{o.tier ? <span className="tx-ref" style={{ marginLeft: 8 }}>{o.tier}</span> : null}</td>
+      <td data-label="Hashrate" className="num">{o.hashrate_gh != null ? `${formatNumber(o.hashrate_gh, 2)} GH/s` : '—'}</td>
+      <td data-label="Duration" className="num">{o.duration_days != null ? `${o.duration_days} d` : '—'}</td>
+      <td data-label="Price" className="num">{o.price_usd != null ? formatUsd(o.price_usd) : '—'}</td>
+      <td data-label="Maintenance" className="num">{o.maintenance_per_gh_day_usd != null ? `$${o.maintenance_per_gh_day_usd.toFixed(4)}/GH/d` : '—'}</td>
+      <td data-label="Equipment">{o.equipment ?? '—'}</td>
+      <td data-label="Location">{o.location ?? '—'}</td>
+      <td data-label="Slots" className="num">{o.available_slots != null ? formatNumber(o.available_slots, 0) : '—'}</td>
+      <td data-label="Buy">
         {sellable ? (
           <button className="btn primary sm" onClick={() => onSelect(o)}>Buy</button>
         ) : (
@@ -52,10 +53,16 @@ export default function Marketplace() {
   const [balance, setBalance] = useState<BalanceReadout | null>(null);
   const [balanceError, setBalanceError] = useState<string | null>(null);
   const [selected, setSelected] = useState<MarketOffer | null>(null);
+  const [asset, setAsset] = useState<PayAsset>('LTC');
   const [quantity, setQuantity] = useState(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<PurchaseResult | null>(null);
+
+  // Guards against a double click landing two requests before React re-renders.
+  const inFlight = useRef(false);
+  // One key per attempt: retries after a failure reuse it, so no double charge.
+  const attemptKey = useRef<string | null>(null);
 
   const loadBalance = useCallback(async () => {
     if (!token || !purchaseConfigured()) { setBalance(null); return; }
@@ -72,6 +79,19 @@ export default function Marketplace() {
 
   useEffect(() => { void loadBalance(); }, [loadBalance]);
 
+  function choose(offer: MarketOffer) {
+    setSelected(offer);
+    setQuantity(1);
+    setError(null);
+    setResult(null);
+    attemptKey.current = null;
+  }
+
+  function changeQuantity(next: number) {
+    setQuantity(next);
+    attemptKey.current = null; // a different quantity is a different purchase
+  }
+
   const quote = useMemo(() => {
     if (!selected || !m) return null;
     const price = selected.price_usd;
@@ -79,32 +99,35 @@ export default function Marketplace() {
     const term = selected.duration_days;
     if (price == null || hashrate == null || term == null) return null;
     const usd = price * quantity;
-    return {
-      usd,
-      amountLtc: usd / m.priceUsd,
-      ltcUsd: m.priceUsd,
-      hashrateGh: hashrate * quantity,
-      term,
-    };
-  }, [selected, quantity, m]);
+    const amount = asset === 'USDT' ? usd : usd / m.priceUsd;
+    return { usd, amount, hashrateGh: hashrate * quantity, term, ltcUsd: m.priceUsd };
+  }, [selected, quantity, asset, m]);
 
-  const affordable = quote != null && balance != null && balance.availableLtc + 1e-9 >= quote.amountLtc;
+  const available = balance?.balances[asset] ?? 0;
+  const affordable = quote != null && balance != null && available + 1e-9 >= quote.amount;
 
   async function submit() {
-    if (!selected || !token) return;
+    if (!selected || !token || inFlight.current) return;
+    inFlight.current = true;
     setBusy(true);
     setError(null);
     try {
+      if (!attemptKey.current) {
+        attemptKey.current = newPurchaseKey({ offerId: selected.id, quantity, asset });
+      }
       const purchased = await buyPlan({
         token,
         offerId: selected.id,
         quantity,
-        idempotencyKey: newPurchaseKey(selected.id),
+        asset,
+        idempotencyKey: attemptKey.current,
       });
       setResult(purchased);
       setSelected(null);
-      inventory.reload();
+      attemptKey.current = null;
+      // Balance first: it is the number the user came to see change.
       await loadBalance();
+      void inventory.reload();
     } catch (err) {
       setError(
         err instanceof PurchaseFailure
@@ -112,6 +135,7 @@ export default function Marketplace() {
           : 'The purchase could not be completed. Nothing was charged.',
       );
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   }
@@ -132,7 +156,7 @@ export default function Marketplace() {
 
       <Panel
         title="Your balance"
-        sub="Posted ledger balance available to spend on contracts"
+        sub="Money you can spend on a plan — LTC or USDT"
         action={
           token && purchaseConfigured()
             ? <button className="btn ghost sm" onClick={() => void loadBalance()}>Refresh</button>
@@ -140,19 +164,19 @@ export default function Marketplace() {
         }
       >
         {!auth.configured ? (
-          <EmptyState title="Accounts are not configured" desc="This deployment has no account backend, so there is no balance to show." />
+          <EmptyState title="Accounts are not set up on this site yet" desc="Without an account backend there is no balance to show." />
         ) : !auth.ready ? (
           <SkeletonBlock style={{ width: '100%', height: 44 }} />
         ) : !token ? (
           <EmptyState
             title="Sign in to see your balance"
-            desc="A balance comes from confirmed deposits posted to the ledger. Sign in to view yours and to buy a plan."
+            desc="Your balance comes from confirmed deposits. Sign in to view it and to buy a plan."
             action={<a className="btn primary sm" href="#/login">Sign in</a>}
           />
         ) : !purchaseConfigured() ? (
           <EmptyState
-            title="Purchases are not enabled on this deployment"
-            desc={<><code>VITE_API_BASE_URL</code> is not set, so this page cannot reach the purchase API. Nothing can be bought, and no balance is invented.</>}
+            title="Purchases are not enabled on this site yet"
+            desc="This page cannot reach the purchase service, so nothing can be bought and no balance is invented."
           />
         ) : balanceError ? (
           <EmptyState title="Balance unavailable" desc={balanceError} action={<button className="btn ghost sm" onClick={() => void loadBalance()}>Retry</button>} />
@@ -161,19 +185,24 @@ export default function Marketplace() {
         ) : (
           <div className="row wrap" style={{ gap: 26, alignItems: 'baseline' }}>
             <span>
-              <span className="eyebrow" style={{ display: 'block', marginBottom: 4 }}>Available</span>
-              <b className="num" style={{ fontSize: 24 }}>{balance.availableLtc.toFixed(8)}</b>
+              <span className="eyebrow" style={{ display: 'block', marginBottom: 4 }}>Litecoin</span>
+              <b className="num" style={{ fontSize: 24 }}>{balance.balances.LTC.toFixed(8)}</b>
               <span className="muted" style={{ marginLeft: 8 }}>LTC</span>
             </span>
-            {m && (
+            <span>
+              <span className="eyebrow" style={{ display: 'block', marginBottom: 4 }}>Tether</span>
+              <b className="num" style={{ fontSize: 24 }}>{balance.balances.USDT.toFixed(8)}</b>
+              <span className="muted" style={{ marginLeft: 8 }}>USDT</span>
+            </span>
+            {m && balance.balances.LTC > 0 && (
               <span>
-                <span className="eyebrow" style={{ display: 'block', marginBottom: 4 }}>Indicative value</span>
-                <b className="num" style={{ fontSize: 16 }}>{formatUsd(balance.availableLtc * m.priceUsd)}</b>
+                <span className="eyebrow" style={{ display: 'block', marginBottom: 4 }}>LTC value</span>
+                <b className="num" style={{ fontSize: 16 }}>{formatUsd(balance.balances.LTC * m.priceUsd)}</b>
               </span>
             )}
             <span className="muted" style={{ fontSize: 11.8 }}>
               <Wallet size={13} style={{ verticalAlign: '-2px', marginRight: 4 }} />
-              {balance.accountCode}
+              Confirmed deposits only
             </span>
           </div>
         )}
@@ -189,14 +218,17 @@ export default function Marketplace() {
             <span><CheckCircle2 size={16} style={{ color: 'var(--emerald)', verticalAlign: '-3px', marginRight: 6 }} />
               <b>{result.contract.name}</b></span>
             <span className="num">{result.contract.hashrate} {result.contract.hashrate_unit}</span>
-            <span className="muted">Charged <b className="num">{result.quote.amountLtcText} LTC</b> at ${result.quote.ltcUsd.toFixed(2)}/LTC</span>
+            <span className="muted">
+              Charged <b className="num">{result.quote.amountText} {result.quote.asset}</b>
+              {result.quote.asset === 'LTC' && result.quote.ltcUsd != null ? ` at $${result.quote.ltcUsd.toFixed(2)}/LTC` : ''}
+            </span>
             {result.contract.ends_at && (
               <span className="muted">Ends {new Date(result.contract.ends_at).toLocaleDateString()}</span>
             )}
           </div>
           <p className="methodology" style={{ marginTop: 12, marginBottom: 0 }}>
-            This is a real ledger posting, not a reservation: the charge came out of your posted balance and
-            the contract row is active. {result.replayed ? 'The request was replayed, so no additional amount was charged.' : ''}
+            This is a real ledger posting, not a reservation: the charge came out of your balance and
+            the contract is active. {result.replayed ? 'The request was replayed, so nothing extra was charged.' : ''}
           </p>
           <div className="row mt-16" style={{ gap: 8 }}>
             <button className="btn ghost sm" onClick={() => setResult(null)}>Dismiss</button>
@@ -207,8 +239,8 @@ export default function Marketplace() {
       {selected && (
         <Panel
           title={`Buy: ${selected.name}`}
-          sub="Quoted at the live rate — the server sets the final amount"
-          action={<button className="btn ghost sm" onClick={() => { setSelected(null); setError(null); }}>Cancel</button>}
+          sub="You choose the currency; the server sets the exact amount"
+          action={<button className="btn ghost sm" onClick={() => { setSelected(null); setError(null); attemptKey.current = null; }}>Cancel</button>}
         >
           <div className="row wrap" style={{ gap: 20, alignItems: 'flex-end' }}>
             <label style={{ display: 'grid', gap: 4 }}>
@@ -219,23 +251,41 @@ export default function Marketplace() {
                 min={1}
                 max={selected.available_slots ?? 50}
                 value={quantity}
-                onChange={(e) => setQuantity(Math.max(1, Math.min(50, Number(e.target.value) || 1)))}
+                onChange={(e) => changeQuantity(Math.max(1, Math.min(50, Number(e.target.value) || 1)))}
                 style={{ width: 96, padding: '7px 10px' }}
               />
             </label>
+
+            <div style={{ display: 'grid', gap: 4 }}>
+              <span className="eyebrow">Pay with</span>
+              <div className="row" style={{ gap: 6 }}>
+                {PAY_ASSETS.map((a) => (
+                  <button
+                    key={a}
+                    className={`btn ${asset === a ? 'primary' : 'secondary'} sm`}
+                    onClick={() => { setAsset(a); attemptKey.current = null; setError(null); }}
+                  >
+                    {a}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             {quote ? (
               <div className="row wrap" style={{ gap: 20 }}>
-                <span><span className="eyebrow" style={{ display: 'block', marginBottom: 4 }}>Price</span>
+                <span><span className="eyebrow" style={{ display: 'block', marginBottom: 4 }}>Plan price</span>
                   <b className="num">{formatUsd(quote.usd)}</b></span>
-                <span><span className="eyebrow" style={{ display: 'block', marginBottom: 4 }}>Rate</span>
-                  <b className="num">${quote.ltcUsd.toFixed(2)}/LTC</b></span>
                 <span><span className="eyebrow" style={{ display: 'block', marginBottom: 4 }}>You pay</span>
-                  <b className="num" style={{ fontSize: 18 }}>{quote.amountLtc.toFixed(8)} LTC</b></span>
-                <span><span className="eyebrow" style={{ display: 'block', marginBottom: 4 }}>Allocation</span>
+                  <b className="num" style={{ fontSize: 18 }}>{quote.amount.toFixed(8)} {asset}</b></span>
+                {asset === 'LTC' && (
+                  <span><span className="eyebrow" style={{ display: 'block', marginBottom: 4 }}>Rate</span>
+                    <b className="num">${quote.ltcUsd.toFixed(2)}/LTC</b></span>
+                )}
+                <span><span className="eyebrow" style={{ display: 'block', marginBottom: 4 }}>You get</span>
                   <b className="num">{formatNumber(quote.hashrateGh, 2)} GH/s · {quote.term} d</b></span>
               </div>
             ) : (
-              <span className="muted">Waiting for the live LTC/USD rate — no amount can be quoted without it.</span>
+              <span className="muted">Waiting for the live LTC price — no LTC amount can be quoted without it.</span>
             )}
           </div>
 
@@ -244,12 +294,12 @@ export default function Marketplace() {
           )}
           {balance && quote && !affordable && !error && (
             <p className="methodology" style={{ marginTop: 12, marginBottom: 0 }}>
-              Your available balance is {balance.availableLtc.toFixed(8)} LTC. A confirmed deposit of at least{' '}
-              {(quote.amountLtc - balance.availableLtc).toFixed(8)} more LTC would cover this plan.
+              You have {available.toFixed(8)} {asset}. This plan needs {(quote.amount - available).toFixed(8)} {asset} more.
+              Switch currency or add funds with a confirmed deposit.
             </p>
           )}
 
-          <div className="row mt-16" style={{ gap: 8 }}>
+          <div className="row mt-16" style={{ gap: 8, flexWrap: 'wrap' }}>
             <button
               className="btn primary"
               disabled={busy || !quote || !affordable || !token}
@@ -258,13 +308,13 @@ export default function Marketplace() {
               <ShoppingCart size={14} /> {busy ? 'Buying…' : 'Confirm purchase'}
             </button>
             <span className="muted" style={{ fontSize: 11.8 }}>
-              The exact amount is quoted server-side at confirmation; the charge is posted to the ledger.
+              Paid from your balance in {asset}. Nothing is charged if the purchase fails.
             </span>
           </div>
         </Panel>
       )}
 
-      <Panel title="Litecoin market today" sub="Live LTC conditions any contract decision should be priced against"
+      <Panel title="Litecoin market today" sub="The conditions your plan is priced against"
         action={<Badge tone="good">live</Badge>}>
         {m ? (
           <div className="row wrap" style={{ gap: 26 }}>
@@ -289,9 +339,9 @@ export default function Marketplace() {
             desc={
               <>
                 Mining plans are not available on this site yet.
-                The database is live on configured deployments: published inventory appears here the moment
-                SilverHash adds real plans — with real pricing, real equipment details, real availability counts
-                and a side-by-side comparison engine. Until then the honest listing is: <b>zero contracts available</b>.
+                On a configured deployment, published inventory appears here the moment
+                SilverHash adds real plans — with real pricing, real equipment details and real availability.
+                Until then the honest listing is: <b>zero plans available</b>.
               </>
             }
           />
@@ -309,7 +359,7 @@ export default function Marketplace() {
               <thead>
                 <tr><th>Plan</th><th>Hashrate</th><th>Duration</th><th>Price</th><th>Maintenance</th><th>Equipment</th><th>Location</th><th>Slots</th><th /></tr>
               </thead>
-              <tbody>{inventory.data.map(o => <OfferRow key={o.id} o={o} onSelect={(offer) => { setSelected(offer); setQuantity(1); setError(null); setResult(null); }} />)}</tbody>
+              <tbody>{inventory.data.map(o => <OfferRow key={o.id} o={o} onSelect={choose} />)}</tbody>
             </table>
           </div>
         ) : (
@@ -318,7 +368,7 @@ export default function Marketplace() {
       </Panel>
 
       <div className="grid-2">
-        <Panel title="What a listing must carry" sub="Publication standard — no plan goes live without all of it">
+        <Panel title="What a listing must carry" sub="No plan goes live without all of it">
           <ul className="check-list">
             <li>Verified equipment identity and facility assignment (cross-checked against the facility registry)</li>
             <li>Fixed price and maintenance schedule — no dynamic or "urgency" pricing</li>
@@ -329,10 +379,11 @@ export default function Marketplace() {
         </Panel>
         <Panel title="How a purchase settles" sub="What happens between clicking buy and an active contract">
           <div className="methodology" style={{ fontSize: 12.3 }}>
-            The submitted price is converted to LTC at the live rate, debited from your posted balance and credited
-            to contract revenue as one balanced ledger transaction. The contract is reserved first and activated
-            last, so a retry resumes instead of charging twice. Nothing is charged against a balance that does not
-            exist on the ledger.
+            You pay in LTC or USDT — no other currency is accepted. The price is converted at the live
+            rate (one USDT is one dollar), debited from that currency's balance and credited to contract
+            revenue as one balanced ledger transaction. The contract is reserved first and activated
+            last, so a retry resumes instead of charging twice. Nothing is charged against a balance that
+            does not exist on the ledger.
           </div>
           <div className="row mt-16" style={{ gap: 8 }}>
             <PackageSearch size={15} className="muted" />
