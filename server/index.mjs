@@ -458,14 +458,17 @@ async function handle(req, res) {
       }
       return;
     }
-    const approveMatch = url.pathname.match(/^\\/api\\/admin\\/payouts\\/([^/]+)\\/approve$/);
-    if (req.method === "POST" && approveMatch) {
+    const approvePrefix = "/api/admin/payouts/";
+    const approveSuffix = "/approve";
+    const isApproveRoute = url.pathname.startsWith(approvePrefix) && url.pathname.endsWith(approveSuffix);
+    const payoutId = isApproveRoute ? url.pathname.slice(approvePrefix.length, -approveSuffix.length) : "";
+    if (req.method === "POST" && isApproveRoute && payoutId && !payoutId.includes("/")) {
       if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
         send(res, 503, { error: "payouts_not_configured" });
         return;
       }
       try {
-        const result = await createWithdrawalService().approve(decodeURIComponent(approveMatch[1]), user.id);
+        const result = await createWithdrawalService().approve(decodeURIComponent(payoutId), user.id);
         send(res, 200, result);
       } catch (err) {
         send(res, Number.isInteger(err?.status) ? err.status : 502, {
