@@ -43,6 +43,10 @@ npm run check:server
 npm run build:admin
 ```
 
+## Deployment
+
+Production hosting target: Render. The `render.yaml` Blueprint defines three independent services: public static frontend, Node.js API, and a separately hosted admin console. Vercel configuration is not used.
+
 ## Services
 
 - `/` — customer-facing web app + public site (hash-routed SPA)
