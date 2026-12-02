@@ -97,6 +97,7 @@ function createDepositIntake() {
   return new DepositIntake({
     db: createSupabaseDb(),
     requiredConfirmations: DEPOSIT_REQUIRED_CONFIRMATIONS,
+    watcherEnabled: depositWatcherEnabled,
     logger: (message) => process.stdout.write(`${message}\n`)
   });
 }
