@@ -16,6 +16,24 @@ Set these on the API service:
 
 Keep the service-role key and Litecoin RPC credentials server-side. Do not expose them through `VITE_` variables or public endpoints.
 
+## Render service environment variables
+Key values come from the Supabase dashboard → Settings → API Keys (the project's
+legacy `anon` and `service_role` keys); they are intentionally not committed here.
+The project URL is `https://rtnthgvztufppjotofdq.supabase.co`.
+
+- `ltcmineme` (public site, static): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`,
+  `VITE_API_BASE_URL` (the API service's URL). Vite inlines these at build time —
+  after changing any of them, trigger a manual redeploy; editing env vars alone
+  does not rebuild the bundle.
+- `ltcmineme-api` (Node): the API configuration vars above. `CORS_ORIGINS` must
+  list the exact public-site and admin origins, comma-separated. Leave
+  `LTC_RPC_*`, `MINING_POOL_*` and `PAYOUT_PROVIDER_*` unset until verified
+  providers exist — the API reports them as `not_configured` and answers 501
+  rather than simulating anything.
+- `ltcmineme-admin` (static): `VITE_API_BASE_URL`, `VITE_SUPABASE_URL`,
+  `VITE_SUPABASE_ANON_KEY` — same build-time redeploy rule. The service-role key
+  must never appear on either static service.
+
 ## Live public data endpoints (no auth, server-cached)
 - `GET /api/v1/market` — LTC/USD snapshot (CoinPaprika → CoinGecko fallback), 60s cache.
 - `GET /api/v1/network` — Litecoin chain stats (Blockchair: height, difficulty, hashrate, mempool, fees, nodes), 120s cache.
