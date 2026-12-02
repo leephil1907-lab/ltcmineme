@@ -93,14 +93,14 @@ export default function StrategyLab() {
                 onChange={setPriceOverride} format={v => `$${v.toFixed(2)}`} />
             )}
             {diffOverride != null && (
-              <Slider label="Difficulty override" value={diffOverride} min={1_000_000} max={400_000_000} step={500_000}
+              <Slider label="Network difficulty" value={diffOverride} min={1_000_000} max={400_000_000} step={500_000}
                 onChange={setDiffOverride} format={v => formatNumber(v / 1e6, 1) + 'M'} />
             )}
             {priceOverride != null && (
-              <button className="btn ghost sm" onClick={() => setPriceOverride(null)}>Clear price override</button>
+              <button className="btn ghost sm" onClick={() => setPriceOverride(null)}>Reset price</button>
             )}
             {diffOverride != null && (
-              <button className="btn ghost sm" onClick={() => setDiffOverride(null)}>Clear difficulty override</button>
+              <button className="btn ghost sm" onClick={() => setDiffOverride(null)}>Reset network difficulty</button>
             )}
           </div>
         </Panel>
@@ -148,7 +148,7 @@ export default function StrategyLab() {
               <div className="methodology mt-16" style={{ fontSize: 11.8 }}>
                 All strategies model the same position under identical live-network assumptions; they differ only in
                 reward handling. Compounding uses your reinvestment price input; expansion prices new capacity at 25%
-                of your stated cost. Outputs are planning models — not forecasts, not payouts.
+                of your stated cost. Results are estimates, not guaranteed payouts.
               </div>
             </Panel>
           </>
