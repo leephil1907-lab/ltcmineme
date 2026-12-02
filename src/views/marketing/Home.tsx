@@ -11,6 +11,7 @@ import {
   Fact, Feature, MLink, RiskNotice, SectionHead, StatTile, StatusPill, usePageMeta,
 } from '../../components/marketing';
 import { FlowRail } from '../../components/diagrams';
+import { InstrumentPanel, Readout, Ticker } from '../../components/telemetry';
 import MiningIllustration from '../../components/MiningIllustration';
 
 const STATUS_ROWS: { component: string; status: ReactNode }[] = [
@@ -63,6 +64,24 @@ export default function Home() {
 
             <MiningIllustration price={price ? formatUsd(price.priceUsd) : 'Loading'} change={price ? formatSignedPct(change) : 'Live market'} hashrate={netHash ? formatHashrate(netHash) : 'Updating'} />
           </div>
+        </div>
+      </section>
+
+      {/* ---------------- INSTRUMENT STRIP ---------------- */}
+      <section className="sh-band" style={{ paddingTop: 0, paddingBottom: 0 }}>
+        <div className="sh-wrap">
+          <Ticker
+            caption={`Live public feeds · ${price?.source ?? 'connecting'} / ${chain.data?.source ?? 'connecting'}`}
+            items={[
+              { label: 'LTC/USD', value: price ? formatUsd(price.priceUsd) : '—', tone: 'cyan' },
+              { label: '24h', value: price ? formatSignedPct(change) : '—', tone: change >= 0 ? 'up' : 'down' },
+              { label: 'Difficulty', value: diff ? formatCompact(diff) : '—', title: diff ? diff.toLocaleString('en-US') : undefined },
+              { label: 'Network', value: netHash ? formatHashrate(netHash) : '—' },
+              { label: 'Block', value: chain.data ? `#${formatInt(chain.data.blockHeight)}` : '—' },
+              { label: 'Mempool', value: chain.data ? `${formatInt(chain.data.mempoolTx)} tx` : '—' },
+              { label: 'Retarget', value: chain.data?.nextRetargetEstimate ?? '—', tone: 'dim' },
+            ]}
+          />
         </div>
       </section>
 
@@ -125,6 +144,47 @@ export default function Home() {
               hint={chain.data?.bestBlockHash ? `${chain.data.bestBlockHash.slice(0, 10)}…${chain.data.bestBlockHash.slice(-6)}` : 'Blockchair'}
             />
           </div>
+          <div style={{ marginTop: 18 }}>
+            <InstrumentPanel
+              title="Chain detail"
+              status={
+                <StatusPill
+                  tone={chain.status === 'live' ? 'operational' : 'pending'}
+                  label={chain.status === 'live' ? 'polling' : chain.status === 'error' ? 'feed error' : 'connecting'}
+                />
+              }
+              footer={
+                chain.data?.updatedAt
+                  ? `Last observation ${new Date(chain.data.updatedAt).toISOString().slice(11, 19)} UTC · source ${chain.data.source}`
+                  : 'Awaiting first observation from the chain source'
+              }
+            >
+              <div className="sh-readouts">
+                <Readout
+                  label="Mempool"
+                  value={chain.data ? `${formatInt(chain.data.mempoolTx)} tx` : '—'}
+                  hint={chain.data ? `${formatInt(chain.data.mempoolBytes)} bytes` : 'awaiting feed'}
+                />
+                <Readout
+                  label="Median fee 24h"
+                  value={chain.data?.medianFeeUsd24h != null ? `$${chain.data.medianFeeUsd24h.toFixed(4)}` : '—'}
+                  hint="per transaction"
+                />
+                <Readout
+                  label="Full nodes"
+                  value={chain.data?.nodes != null ? formatInt(chain.data.nodes) : '—'}
+                  hint="public estimate"
+                />
+                <Readout
+                  label="Next difficulty"
+                  value={chain.data?.nextDifficultyEstimate ? formatCompact(chain.data.nextDifficultyEstimate) : '—'}
+                  tone="cyan"
+                  hint="adjusted estimate"
+                />
+              </div>
+            </InstrumentPanel>
+          </div>
+
           {(market.status === 'error' || chain.status === 'error') && (
             <div style={{ marginTop: 16 }}>
               <RiskNotice title="Feed degraded">

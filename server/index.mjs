@@ -2,7 +2,7 @@ import http from "node:http";
 import { randomUUID } from "node:crypto";
 import { getLitecoinHealth, litecoinConfigured } from "./providers/litecoin-core.mjs";
 import { getPoolHealth } from "./providers/pool-api.mjs";
-import { DepositWatcher } from "./deposits/watcher.mjs";
+import { DepositWatcher, userAccountCode } from "./deposits/watcher.mjs";
 import { ContractService } from "./contracts/purchase.mjs";
 import { createSupabaseDb } from "./db.mjs";
 
@@ -344,6 +344,35 @@ async function handle(req, res) {
       return;
     }
     send(res, 404, { error: "not_found" });
+    return;
+  }
+
+  // Spendable balance for the signed-in user: the liability account the deposit
+  // watcher credits. Read server-side so the browser never derives money itself.
+  if (req.method === "GET" && url.pathname === "/api/v1/balance") {
+    if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+      send(res, 503, {
+        error: "balance_not_configured",
+        message: "Balances require SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY on the API service."
+      });
+      return;
+    }
+    try {
+      const db = createSupabaseDb();
+      const account = await db.ensureAccount({
+        code: userAccountCode(user.id),
+        accountType: "liability",
+        ownerUserId: user.id
+      });
+      const balance = await db.getAccountBalance(account.id);
+      send(res, 200, {
+        availableLtc: Number(Number(balance).toFixed(8)),
+        accountCode: account.account_code,
+        observedAt: new Date().toISOString()
+      });
+    } catch {
+      send(res, 503, { error: "balance_unavailable", message: "The balance could not be read from the ledger." });
+    }
     return;
   }
 
