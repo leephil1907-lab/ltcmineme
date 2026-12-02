@@ -17,6 +17,8 @@ Set these on the API service:
 Keep the service-role key and Litecoin RPC credentials server-side. Do not expose them through `VITE_` variables or public endpoints.
 
 ## Render service environment variables
+
+Render is the deployment target for all three services. The repository's `render.yaml` defines the public static site, Node API, and separate admin static site. There is no Vercel deployment target.
 Key values come from the Supabase dashboard → Settings → API Keys (the project's
 legacy `anon` and `service_role` keys); they are intentionally not committed here.
 The project URL is `https://rtnthgvztufppjotofdq.supabase.co`.
@@ -59,9 +61,7 @@ single-entry posting, a too-short idempotency key, and an unknown account refere
 are all rejected. Anonymous REST access can read only published `market_offers`
 rows and cannot insert.
 
-Frontend wiring is complete: `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are set
-on Vercel (production, preview, development) and the deployed bundle embeds the
-catalog path with no mock/demo markers. The anon key is a public client value; the
+Frontend wiring must be completed on Render: set `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_API_BASE_URL` on the Render static-site service, then redeploy. The deployed bundle must embed the catalog path with no mock/demo markers. The anon key is a public client value; the
 service-role key stays server-side only. Remaining database work: an operator must
 insert real plan inventory (hashrate, price, duration, slots) with the service role —
 until then the marketplace honestly reports empty inventory. Set `SUPABASE_*` on the
@@ -74,11 +74,11 @@ and reset screens (`#/login`, `#/signup`, `#/forgot`, `#/reset`); the console at
 `#/app/*` is gated behind a real session.
 
 Server-side configuration, verified empirically on 2026-12-02:
-- **Site URL** is the production origin (`https://ltcmineme.vercel.app`). It was
+- **Site URL** is the production origin (the production Render static-site URL (set after the Render service is created)). It was
   `http://localhost:3000` before — that is what would have sent every confirmation
   link to localhost. Update it again when the permanent domain is decided.
 - **Redirect allow-list** (stored comma-separated):
-  `https://ltcmineme.vercel.app/**,https://*.onrender.com/**,http://localhost:3000/**,http://localhost:5173/**`
+  `https://*.onrender.com/**,http://localhost:3000/**,http://localhost:5173/**`
   The Management API strips newline separators (they concatenate entries and break
   matching), and bare `https://host` entries (no `/**`) poison the whole list —
   keep the `/**` pattern form only.
