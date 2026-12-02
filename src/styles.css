@@ -971,3 +971,100 @@ body{background:radial-gradient(1000px 520px at 80% -15%,rgba(184,198,210,.10),t
 .account-dashboard{gap:20px}.account-welcome{position:relative;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(260px,.8fr);min-height:255px;overflow:hidden;border-radius:24px;border:1px solid rgba(198,216,230,.18);background:radial-gradient(ellipse at 80% 10%,rgba(130,172,199,.20),transparent 48%),linear-gradient(120deg,#172B3B,#0D1925 75%);box-shadow:0 24px 60px rgba(0,0,0,.25)}.account-welcome-copy{padding:32px 36px;position:relative;z-index:2;align-self:center}.account-kicker{display:inline-block;color:#B8CBD9;font:700 9px/1.2 var(--font-ui);letter-spacing:.18em}.account-welcome h2{font-size:clamp(28px,3.6vw,42px);line-height:1.06;letter-spacing:-.05em;max-width:540px;margin:14px 0 10px;color:#F5F9FC}.account-welcome p{color:#B4C5D2;font-size:14px;line-height:1.7;max-width:510px;margin:0}.account-welcome-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}.account-welcome-art{position:relative;display:grid;place-items:center;min-height:240px;overflow:hidden}.account-welcome-art svg{width:min(100%,360px);position:relative;z-index:1;filter:drop-shadow(0 20px 22px rgba(0,0,0,.24))}.account-orbit{position:absolute;width:250px;height:250px;border:1px solid rgba(194,218,235,.14);border-radius:50%}.orbit-one{transform:scaleX(1.4) rotate(-22deg)}.orbit-two{transform:scale(.72) rotate(38deg);border-style:dashed}.account-art-label{position:absolute;right:18px;bottom:18px;display:flex;align-items:center;gap:8px;color:#AFC3D1;font-size:9px;letter-spacing:.15em}.account-art-label b{font-size:21px;color:#E3ECF2}
 .account-section-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}.account-section-heading h3{font-size:21px;letter-spacing:-.035em;margin:7px 0 4px}.account-section-heading p{font-size:12.5px;color:#93A9B9;margin:0}.account-stats .stat-card{min-height:118px}.account-connection-grid{gap:12px}.account-connection-card{display:grid;grid-template-columns:36px 1fr;gap:10px;padding:17px;border:1px solid rgba(190,208,222,.13);border-radius:16px;background:linear-gradient(145deg,rgba(22,37,50,.92),rgba(12,22,32,.95))}.account-connection-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:rgba(191,211,226,.1);color:#C8D8E3}.account-connection-card b{font-size:13px;color:#F1F6FA}.account-connection-card p{font-size:11.5px;line-height:1.55;color:#92A8B8;margin:5px 0 0}.account-connection-state{grid-column:2;font-size:10px;color:#B5C5D0;letter-spacing:.03em}.account-footnote{display:flex;align-items:center;gap:9px;color:#8095A5;font-size:11px;padding:4px 2px}
 @media(max-width:1050px){.page{padding:22px 20px 100px}.account-welcome-copy{padding:28px}}@media(max-width:760px){.page{padding:18px 14px 94px}.account-welcome{grid-template-columns:1fr}.account-welcome-copy{padding:25px 22px 0}.account-welcome-art{min-height:185px}.account-welcome-art svg{width:280px;margin-top:-15px}.account-welcome h2{font-size:32px}.account-section-heading{align-items:flex-start}.account-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.account-stats .stat-card{padding:14px;min-height:108px}.account-connection-grid{grid-template-columns:1fr}.panel-head{padding:17px 17px 0}.panel-body{padding:17px}}@media(max-width:430px){.account-welcome-actions .btn{width:100%}.account-welcome-copy{padding-inline:18px}.account-stats .stat-value{font-size:21px}.page{padding-inline:12px}}
+
+
+/* =====================================================================
+   SilverHash accessible light theme + shared theme switch
+   All surfaces and text colors are tokenized here so switching themes
+   preserves readable contrast throughout the public site and workspace.
+   ===================================================================== */
+.theme-toggle {
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  min-height:36px;padding:0 11px;border:1px solid var(--line);
+  border-radius:10px;background:var(--surface-2);color:var(--text);
+  font:600 12px/1 var(--font-ui);white-space:nowrap;cursor:pointer;
+  transition:background .18s,border-color .18s,color .18s;
+}
+.theme-toggle:hover { border-color:var(--cyan); background:var(--surface-3); }
+.theme-toggle svg { color:var(--cyan); }
+.sh-head-actions .theme-toggle { margin-right:3px; }
+.sh-drawer-cta .theme-toggle { width:100%; min-height:44px; }
+:root[data-theme='light'] {
+  color-scheme:light;
+  --bg:#F3F6FA; --bg-2:#E9EEF5; --surface:#FFFFFF; --surface-2:#F8FAFD;
+  --surface-3:#EDF2F8; --line:#D5DFEA; --line-soft:#E2E8F0;
+  --text:#172638; --soft:#344B63; --muted:#536A82; --faint:#667D94;
+  --cyan:#345D9D; --cyan-deep:#234778; --lime:#496B96; --lime-deep:#345D9D;
+  --glass-bg:rgba(255,255,255,.82); --glass-line:rgba(44,68,96,.16);
+  --shadow-lg:0 24px 70px rgba(34,55,80,.14); --shadow-md:0 10px 30px rgba(34,55,80,.09);
+  --sh-silver-50:#172638; --sh-silver-100:#263D55; --sh-silver-200:#344B63;
+  --sh-silver-300:#536A82; --sh-silver-400:#627990; --sh-silver-500:#71869B;
+  --sh-ink:#F4F7FB; --sh-plane:#F3F6FA; --sh-plane-2:#EAF0F6;
+  --sh-card:#FFFFFF; --sh-card-hi:#F8FAFD; --sh-line:#D8E1EB; --sh-line-hi:#C3D1E0;
+  --sh-cyan:#345D9D; --sh-cyan-soft:rgba(52,93,157,.09); --sh-lime:#496B96;
+  --sh-glow:0 0 0 1px rgba(52,93,157,.10),0 16px 42px -22px rgba(52,93,157,.2);
+  --sh-shadow:0 18px 40px -24px rgba(34,55,80,.2),0 2px 6px rgba(34,55,80,.08);
+  background:#F3F6FA;color:#172638;
+}
+:root[data-theme='light'] body {
+  background:radial-gradient(1000px 450px at 85% -10%,rgba(52,93,157,.07),transparent 60%),#F3F6FA;
+  color:var(--text);
+}
+:root[data-theme='light'] .sh-site { background:radial-gradient(1100px 520px at 80% -12%,rgba(52,93,157,.07),transparent 62%),var(--sh-plane); }
+:root[data-theme='light'] .sh-status { background:#EAF0F6;border-color:var(--sh-line);color:#536A82; }
+:root[data-theme='light'] .sh-head { background:rgba(248,250,253,.92);border-color:var(--sh-line); }
+:root[data-theme='light'] .sh-wordmark b { color:#172638; }
+:root[data-theme='light'] .sh-drop { background:#FFFFFF;border-color:#D5DFEA; }
+:root[data-theme='light'] .sh-drop a { color:#263D55; }
+:root[data-theme='light'] .sh-drop small { color:#536A82; }
+:root[data-theme='light'] .sh-login { color:#344B63; }
+:root[data-theme='light'] .sh-burger { background:#FFFFFF;color:#263D55;border-color:#D5DFEA; }
+:root[data-theme='light'] .sh-drawer { background:rgba(246,249,253,.99); }
+:root[data-theme='light'] .sh-drawer nav a { color:#263D55; }
+:root[data-theme='light'] .sh-live { background:linear-gradient(165deg,#FFFFFF,#EDF3F9 72%); }
+:root[data-theme='light'] .sh-live-row { background:#F5F8FC; }
+:root[data-theme='light'] .sh-live-price b, :root[data-theme='light'] .sh-live-row .v,
+:root[data-theme='light'] .sh-h1, :root[data-theme='light'] .sh-h2,
+:root[data-theme='light'] .sh-h3, :root[data-theme='light'] .sh-feature b,
+:root[data-theme='light'] .sh-stat-value, :root[data-theme='light'] .sh-card b { color:#172638; }
+:root[data-theme='light'] .sh-card, :root[data-theme='light'] .sh-stat,
+:root[data-theme='light'] .sh-step, :root[data-theme='light'] .sh-rail-card {
+  background:linear-gradient(170deg,#FFFFFF,#F5F8FC);border-color:#D8E1EB;
+}
+:root[data-theme='light'] .sh-band.alt { background:linear-gradient(180deg,transparent,rgba(222,232,243,.65) 14%,rgba(222,232,243,.65) 86%,transparent);border-color:#D8E1EB; }
+:root[data-theme='light'] .sh-foot { background:#EAF0F6;border-color:#D8E1EB; }
+:root[data-theme='light'] .sh-foot-col a, :root[data-theme='light'] .sh-foot-bottom,
+:root[data-theme='light'] .sh-foot-brand p { color:#536A82; }
+:root[data-theme='light'] .sh-crumbbar { background:#EDF2F8;border-color:#D8E1EB;color:#536A82; }
+:root[data-theme='light'] .panel, :root[data-theme='light'] .stat-card,
+:root[data-theme='light'] .integration-card, :root[data-theme='light'] .notif-panel,
+:root[data-theme='light'] .acct-panel, :root[data-theme='light'] .palette,
+:root[data-theme='light'] .modal-panel { background:#FFFFFF;color:#172638;border-color:#D5DFEA; }
+:root[data-theme='light'] .sidebar { background:linear-gradient(180deg,#F8FAFD,#EDF2F8);border-color:#D5DFEA; }
+:root[data-theme='light'] .main, :root[data-theme='light'] .page { color:#172638; }
+:root[data-theme='light'] .topbar { background:rgba(248,250,253,.94);border-color:#D5DFEA; }
+:root[data-theme='light'] .topbar h1, :root[data-theme='light'] .crumb,
+:root[data-theme='light'] .nav-item, :root[data-theme='light'] .nav-caption,
+:root[data-theme='light'] .panel-title, :root[data-theme='light'] .stat-value { color:#172638; }
+:root[data-theme='light'] .nav-item:hover, :root[data-theme='light'] .nav-item.active { background:#E5EDF7;color:#234778; }
+:root[data-theme='light'] .search-btn, :root[data-theme='light'] .icon-btn,
+:root[data-theme='light'] .avatar { background:#FFFFFF;color:#344B63;border-color:#D5DFEA; }
+:root[data-theme='light'] .bottom-nav { background:rgba(248,250,253,.97);border-color:#D5DFEA; }
+:root[data-theme='light'] .bottom-nav-item { color:#536A82; }
+:root[data-theme='light'] .bottom-nav-item.active { color:#234778; }
+:root[data-theme='light'] input, :root[data-theme='light'] select,
+:root[data-theme='light'] textarea { background:#FFFFFF;color:#172638;border-color:#C8D5E3; }
+:root[data-theme='light'] input::placeholder, :root[data-theme='light'] textarea::placeholder { color:#71869B;opacity:1; }
+:root[data-theme='light'] .btn.primary { background:#345D9D;color:#FFFFFF; }
+:root[data-theme='light'] .btn.secondary { background:#FFFFFF;color:#234778;border-color:#C8D5E3; }
+:root[data-theme='light'] .btn.ghost { color:#344B63; }
+:root[data-theme='light'] .tabs { background:#E8EEF5;border-color:#D5DFEA; }
+:root[data-theme='light'] .tab.active { color:#FFFFFF; }
+:root[data-theme='light'] .tab-pill { background:#345D9D; }
+:root[data-theme='light'] .chart-tip { background:#FFFFFF;color:#172638;border-color:#D5DFEA; }
+:root[data-theme='light'] .skel { background:linear-gradient(100deg,#E7EDF4 40%,#F7F9FC 50%,#E7EDF4 60%);background-size:220% 100%; }
+:root[data-theme='light'] .risk-notice { background:#FFF8E8;color:#674B19;border-color:#EAD6A8; }
+:root[data-theme='light'] .theme-toggle { background:#FFFFFF;color:#234778;border-color:#C8D5E3; }
+@media (prefers-reduced-motion:reduce) {
+  .theme-toggle { transition:none; }
+}
