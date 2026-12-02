@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import {
   Activity, AlertTriangle, BookOpen, Calculator as CalcIcon, ChevronDown, ChevronRight, Cpu, Gauge,
-  Layers, LifeBuoy, Lock, Menu, Pickaxe, Radio, ServerCog, ShieldCheck, X,
+  Layers, LifeBuoy, Lock, Menu, Pickaxe, Radio, ServerCog, ShieldCheck, X, Sun, Moon,
 } from 'lucide-react';
 import { useChainStats, useLtcMarket, formatAge } from '../engine/live';
 import { BrandMark, BrandWordmark } from './brand';
@@ -216,6 +216,32 @@ function StatusStrip() {
   );
 }
 
+
+/** Shared accessible theme control. Preference is persisted across public and account pages. */
+export function ThemeToggle() {
+  const [theme, setTheme] = useState<'dark' | 'light'>(() =>
+    typeof document !== 'undefined' && document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'
+  );
+  useEffect(() => {
+    const saved = window.localStorage.getItem('silverhash-theme');
+    const next = saved === 'light' ? 'light' : 'dark';
+    setTheme(next);
+    document.documentElement.dataset.theme = next;
+    document.documentElement.style.colorScheme = next;
+  }, []);
+  const toggle = () => {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    document.documentElement.dataset.theme = next;
+    document.documentElement.style.colorScheme = next;
+    window.localStorage.setItem('silverhash-theme', next);
+  };
+  return <button type="button" className="theme-toggle" onClick={toggle} aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} aria-pressed={theme === 'light'} title={theme === 'dark' ? 'Light theme' : 'Dark theme'}>
+    {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+    <span>{theme === 'dark' ? 'Light' : 'Dark'}</span>
+  </button>;
+}
+
 /* ------------------------------------------------------------------ */
 /* Shell                                                               */
 /* ------------------------------------------------------------------ */
@@ -342,7 +368,7 @@ export function MarketingShell({ path, children }: { path: string; children: Rea
             ))}
             <a href="#/app/command">Open console <small>Sign-in required</small></a>
           </nav>
-          <div className="sh-drawer-cta">
+          <div className="sh-drawer-cta"><ThemeToggle />
             <a className="btn secondary block" href="#/login">Log in</a>
             <a className="btn primary block" href="#/signup">Create account</a>
           </div>
