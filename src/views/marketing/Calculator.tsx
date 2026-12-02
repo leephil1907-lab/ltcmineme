@@ -1,6 +1,4 @@
-// Earnings calculator — a working, inspectable model. It is the only
-// interactive surface on the public site, and it exists to make the claim
-// "the model is auditable" checkable rather than rhetorical.
+// Reward calculator — uses live Litecoin network data and clearly stated assumptions.
 //
 // Live network values (price, difficulty) come from the public feeds; every
 // other input is yours. Nothing is pre-filled with a made-up plan.
@@ -108,9 +106,7 @@ export default function Calculator() {
           <span className="sh-eyebrow">Reward calculator</span>
           <h1 className="sh-h1">Run the numbers yourself</h1>
           <p className="sh-lede">
-            Use current Litecoin price and network difficulty as a starting point. Adjust the values to explore different outcomes.
-            come from public feeds; hashrate, uptime, power and costs are yours. Every exclusion is
-            listed under the result.
+            Start with the current Litecoin price and network difficulty. Adjust mining power, uptime and running costs to explore different outcomes.
           </p>
         </div>
       </section>
@@ -119,7 +115,7 @@ export default function Calculator() {
         <div className="sh-wrap">
           {!ready ? (
             <div className="sh-panel" style={{ maxWidth: 720 }}>
-              <div className="sh-panel-head"><Gauge size={13} /> Waiting on live network values</div>
+              <div className="sh-panel-head"><Gauge size={13} /> Waiting for live Litecoin data</div>
               <div className="sh-panel-body">
                 <p className="sh-small" style={{ margin: 0 }}>
                   The calculator needs the latest Litecoin price and network difficulty. Both are
@@ -215,19 +211,19 @@ export default function Calculator() {
                   <div className="sh-panel-head"><Info size={13} /> Where the number comes from</div>
                   <div className="sh-panel-body">
                     <div className="sh-ledger">
-                      <div className="sh-ledger-row"><span>Network difficulty (live)</span><b>{formatInt(liveDifficulty)}</b></div>
-                      <div className="sh-ledger-row"><span>Implied network hashrate</span><b>{netHash ? formatHashrate(netHash) : '—'}</b></div>
-                      <div className="sh-ledger-row"><span>LTC price (live)</span><b>{formatUsd(price)}</b></div>
+                      <div className="sh-ledger-row"><span>Current network difficulty</span><b>{formatInt(liveDifficulty)}</b></div>
+                      <div className="sh-ledger-row"><span>Estimated network hashrate</span><b>{netHash ? formatHashrate(netHash) : '—'}</b></div>
+                      <div className="sh-ledger-row"><span>Litecoin price</span><b>{formatUsd(price)}</b></div>
                       <div className="sh-ledger-row"><span>Block reward</span><b>{LTC_BLOCK_REWARD} LTC</b></div>
-                      <div className="sh-ledger-row"><span>Gross mined over term</span><b>{formatLtc(result!.termGrossLtc, 4)}</b></div>
-                      <div className="sh-ledger-row"><span>Maintenance + power over term</span><b>−{formatUsd(result!.termCostUsd)}</b></div>
-                      {upfront > 0 && <div className="sh-ledger-row"><span>Upfront contract price</span><b>−{formatUsd(upfront)}</b></div>}
-                      <div className="sh-ledger-row"><span>Return on invested</span><b>{formatPct(result!.roiPct)}</b></div>
+                      <div className="sh-ledger-row"><span>Estimated Litecoin mined</span><b>{formatLtc(result!.termGrossLtc, 4)}</b></div>
+                      <div className="sh-ledger-row"><span>Maintenance and electricity</span><b>−{formatUsd(result!.termCostUsd)}</b></div>
+                      {upfront > 0 && <div className="sh-ledger-row"><span>Upfront plan price</span><b>−{formatUsd(upfront)}</b></div>}
+                      <div className="sh-ledger-row"><span>Estimated return</span><b>{formatPct(result!.roiPct)}</b></div>
                       <div className="sh-ledger-row">
                         <span>Break-even</span>
                         <b>{breakEven >= 0 ? `day ${breakEven + 1}` : 'beyond term'}</b>
                       </div>
-                      <div className="sh-ledger-row total"><span>Weighted estimated net</span><b>{formatUsd(result!.riskAdjustedNetUsd)}</b></div>
+                      <div className="sh-ledger-row total"><span>Estimated net after costs</span><b>{formatUsd(result!.riskAdjustedNetUsd)}</b></div>
                     </div>
                   </div>
                   <div className="sh-panel-foot">
