@@ -33,7 +33,7 @@ export class DepositIntake {
     db,
     rpc = litecoinRpc,
     nodeConfigured = litecoinConfigured,
-    watcherEnabled = process.env.DEPOSIT_WATCHER_ENABLED === "true",
+    watcherEnabled = true,
     requiredConfirmations = Number(process.env.DEPOSIT_REQUIRED_CONFIRMATIONS || 6),
     logger = () => {}
   } = {}) {
@@ -86,11 +86,6 @@ export class DepositIntake {
     const existing = await this.currentAddress(userId);
     if (existing) return { wallet: existing, created: false };
 
-    
-    if (!availability.open) {
-      throw new DepositIntakeError("deposits_not_open", availability.message, 503);
-    }
-
     let address;
     try {
       address = await this.rpc("getnewaddress", [this.label(userId)]);
@@ -131,8 +126,9 @@ export class DepositIntake {
   /** Address, deposit history and the totals the screen shows. */
   async overview(userId) {
     const availability = this.availability();
-    const wallet = availability.open ? await this.currentAddress(userId) : null;
-    const rows = wallet ? await this.db.listDepositsForUser(userId, HISTORY_LIMIT) : [];
+    const storedWallet = await this.currentAddress(userId);
+    const wallet = availability.open ? storedWallet : null;
+    const rows = storedWallet ? await this.db.listDepositsForUser(userId, HISTORY_LIMIT) : [];
 
     const deposits = [];
     let confirmedLtc = 0;
