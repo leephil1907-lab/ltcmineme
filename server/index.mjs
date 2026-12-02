@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { getLitecoinHealth, litecoinConfigured } from "./providers/litecoin-core.mjs";
 import { getPoolHealth } from "./providers/pool-api.mjs";
 import { DepositWatcher } from "./deposits/watcher.mjs";
+import { DepositIntake } from "./deposits/intake.mjs";
 import { ContractService, PAYABLE_ASSETS, userAccountCode } from "./contracts/purchase.mjs";
 import { WithdrawalService } from "./payouts/withdraw.mjs";
 import { createSupabaseDb } from "./db.mjs";
@@ -40,6 +41,15 @@ function createWithdrawalService() {
   return new WithdrawalService({
     db: createSupabaseDb(),
     userAccountCode,
+    logger: (message) => process.stdout.write(`${message}\n`)
+  });
+}
+
+/** Self-serve deposits: address issuing and the customer's deposit history. */
+function createDepositIntake() {
+  return new DepositIntake({
+    db: createSupabaseDb(),
+    requiredConfirmations: DEPOSIT_REQUIRED_CONFIRMATIONS,
     logger: (message) => process.stdout.write(`${message}\n`)
   });
 }
@@ -218,7 +228,15 @@ async function authenticate(req) {
   const match = /^Bearer\s+(.+)$/i.exec(req.headers.authorization || "");
   if (!match) return null;
   const user = await supabase("/auth/v1/user", { token: match[1] });
-  return user?.id ? { id: user.id, email: user.email, token: match[1] } : null;
+  if (!user?.id) return null;
+  // Financial actions wait until the address is confirmed: an unconfirmed
+  // account is a typo waiting to lose money.
+  return {
+    id: user.id,
+    email: user.email,
+    token: match[1],
+    verified: Boolean(user.email_confirmed_at || user.confirmed_at)
+  };
 }
 
 async function requireAdmin(user) {
@@ -263,6 +281,11 @@ async function handle(req, res) {
         requiredConfirmations: DEPOSIT_REQUIRED_CONFIRMATIONS
       },
       purchases: SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY ? "configured" : "not_configured",
+      deposits: {
+        asset: "LTC",
+        addressIssuing: litecoinConfigured() ? "enabled" : "not_configured",
+        watcher: depositWatcherEnabled ? "enabled" : "disabled"
+      },
       observedAt: new Date().toISOString()
     });
     return;
@@ -403,6 +426,13 @@ async function handle(req, res) {
   // 'pending', the purchase is posted under contract:<key>, then it is marked
   // active — so a retry resumes rather than double-charging.
   if (req.method === "POST" && url.pathname === "/api/v1/contracts/purchase") {
+    if (!user.verified) {
+      send(res, 403, {
+        error: "email_not_verified",
+        message: "Confirm your email address to buy a plan. Open the link we sent you, or resend it from the account screen."
+      });
+      return;
+    }
     if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
       send(res, 503, {
         error: "purchases_not_configured",
@@ -448,6 +478,73 @@ async function handle(req, res) {
     return;
   }
 
+  // ---- self-serve deposits -------------------------------------------------
+  // The address, the pending payment and its confirmation depth, in one read.
+  if (req.method === "GET" && url.pathname === "/api/v1/deposits") {
+    if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+      send(res, 503, {
+        error: "deposits_not_configured",
+        message: "Deposits require SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY on the API service."
+      });
+      return;
+    }
+    try {
+      send(res, 200, await createDepositIntake().overview(user.id));
+    } catch (err) {
+      send(res, Number.isInteger(err?.status) ? err.status : 503, {
+        error: err?.code || "deposits_unavailable",
+        message: err?.message || "The deposit account could not be read."
+      });
+    }
+    return;
+  }
+
+  // Issue (or hand back) the customer's own Litecoin address.
+  if (req.method === "POST" && url.pathname === "/api/v1/deposits/address") {
+    if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+      send(res, 503, {
+        error: "deposits_not_configured",
+        message: "Deposits require SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY on the API service."
+      });
+      return;
+    }
+    try {
+      const intake = createDepositIntake();
+      const { wallet, created } = await intake.ensureAddress(user.id);
+      send(res, created ? 201 : 200, {
+        address: wallet.address,
+        network: wallet.network || "litecoin-mainnet",
+        asset: "LTC",
+        created,
+        requiredConfirmations: intake.availability().requiredConfirmations
+      });
+    } catch (err) {
+      send(res, Number.isInteger(err?.status) ? err.status : 500, {
+        error: err?.code || "address_unavailable",
+        message: err?.message || "A deposit address could not be issued."
+      });
+    }
+    return;
+  }
+
+  // "Check now": reconcile this customer's deposits against the chain.
+  if (req.method === "POST" && url.pathname === "/api/v1/deposits/check") {
+    if (!depositWatcherEnabled) {
+      send(res, 503, {
+        error: "deposit_watcher_not_configured",
+        message: "Checking now needs DEPOSIT_WATCHER_ENABLED=true, the LTC_RPC_* credentials and the service-role key. Deposits still credit automatically once the watcher runs."
+      });
+      return;
+    }
+    try {
+      const summary = await createDepositWatcher().reconcileUser(user.id);
+      send(res, 200, { ...summary, deposits: await createDepositIntake().overview(user.id) });
+    } catch (err) {
+      send(res, 503, { error: "deposit_check_failed", message: err?.message || "The check could not run." });
+    }
+    return;
+  }
+
   // Withdrawal screen data: balance, today's allowance and the last requests.
   if (req.method === "GET" && url.pathname === "/api/v1/payouts") {
     if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
@@ -471,6 +568,13 @@ async function handle(req, res) {
   // Ask for LTC to an external address. The amount is held on the ledger before
   // anything is sent, so a retry or a second tab cannot spend it twice.
   if (req.method === "POST" && url.pathname === "/api/v1/payouts") {
+    if (!user.verified) {
+      send(res, 403, {
+        error: "email_not_verified",
+        message: "Confirm your email address to withdraw. Open the link we sent you, or resend it from the account screen."
+      });
+      return;
+    }
     if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
       send(res, 503, {
         error: "payouts_not_configured",

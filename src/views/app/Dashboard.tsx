@@ -1,4 +1,4 @@
-import { ArrowDownToLine, Clock3, History, Sparkles, Store, Wallet } from 'lucide-react';
+import { ArrowDownToLine, Clock3, History, QrCode, Sparkles, Store, Wallet } from 'lucide-react';
 import { useLtcMarket } from '../../engine/live';
 import { useFeed } from '../../engine/live';
 import { fetchOffers } from '../../engine/catalog';
@@ -87,6 +87,17 @@ export default function Dashboard({ onTab }: { onTab: (t: Tab) => void }) {
           <button className="cn-act" onClick={() => onTab('plans')}>
             <Store size={16} /> Plans
           </button>
+        </div>
+      </div>
+
+      <div className="cn-card tight">
+        <div className="cn-row" style={{ border: 0, padding: 0 }}>
+          <span className="cn-row-icon" style={{ color: 'var(--cyan)' }}><QrCode size={17} /></span>
+          <span className="cn-row-main">
+            <b>Add funds</b>
+            <small>Send LTC to your own address — it credits automatically</small>
+          </span>
+          <button className="cn-act" style={{ padding: '9px 12px' }} onClick={() => onTab('deposit')}>Deposit</button>
         </div>
       </div>
 

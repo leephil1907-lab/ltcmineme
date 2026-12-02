@@ -8,7 +8,7 @@
 
 // The account app has four screens. Older hashes still resolve (see ALIASES in
 // App.tsx) so existing links keep working.
-export type AppRoute = 'dashboard' | 'plans' | 'payouts' | 'account';
+export type AppRoute = 'dashboard' | 'deposit' | 'plans' | 'payouts' | 'account';
 
 // ---- Legacy preview types (used by engine/contracts + integrations) ----
 export type ContractStatus = 'Active' | 'Completed' | 'Pending';

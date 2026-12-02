@@ -24,7 +24,7 @@ const STATUS_TEXT: Record<string, string> = {
   failed: 'Failed',
 };
 
-export default function Payouts({ onTab }: { onTab: (t: 'plans' | 'dashboard') => void }) {
+export default function Payouts({ onTab }: { onTab: (t: 'plans' | 'dashboard' | 'deposit') => void }) {
   const acct = useAccountData();
   const withdrawals = useWithdrawals();
   const auth = useAuthState();
@@ -220,7 +220,7 @@ export default function Payouts({ onTab }: { onTab: (t: 'plans' | 'dashboard') =
             <b>Want a higher limit?</b>
             <small>Bigger plans raise your daily withdrawal allowance.</small>
           </span>
-          <button className="cn-act" style={{ padding: '9px 12px' }} onClick={() => onTab('plans')}>Plans</button>
+          <button className="cn-act" style={{ padding: '9px 12px' }} onClick={() => onTab('deposit')}>Add funds</button>
         </div>
       </div>
 

@@ -177,6 +177,60 @@ export class DepositWatcher {
     return result;
   }
 
+  /**
+   * Reconcile one customer on demand ("check now"). Discovery is scoped to
+   * their own address label, so this stays cheap no matter how many other
+   * wallets exist.
+   */
+  async reconcileUser(userId, { maxTransactions = 100 } = {}) {
+    const result = this.summary();
+    const wallets = (await this.db.listWallets()).filter((wallet) => wallet?.user_id === userId);
+    const handled = new Set();
+
+    for (const wallet of wallets) {
+      if (!wallet.address) continue;
+      let transactions = null;
+      try {
+        transactions = await this.rpc("listtransactions", [wallet.label || wallet.address, maxTransactions, 0, true]);
+      } catch (err) {
+        result.errors.push(`listtransactions_failed: ${err?.message || "unknown"}`);
+      }
+      for (const tx of Array.isArray(transactions) ? transactions : []) {
+        if (!tx || tx.category !== "receive" || tx.address !== wallet.address || handled.has(tx.txid)) continue;
+        handled.add(tx.txid);
+        try {
+          await this.reconcile(tx.txid, wallet, result);
+        } catch (err) {
+          result.errors.push(`${String(tx.txid).slice(0, 12)}: ${err?.message || "unknown"}`);
+        }
+      }
+    }
+
+    let open = [];
+    try {
+      open = await this.db.listDepositsForUser(userId, this.reconcileLimit);
+    } catch (err) {
+      result.errors.push(`list_deposits_failed: ${err?.message || "unknown"}`);
+    }
+    for (const deposit of open) {
+      if (!deposit?.txid || handled.has(deposit.txid)) continue;
+      handled.add(deposit.txid);
+      const wallet = wallets.find((w) => w.id === deposit.wallet_id) || {
+        id: deposit.wallet_id,
+        user_id: deposit.user_id,
+        address: null
+      };
+      try {
+        await this.reconcile(deposit.txid, wallet, result, { known: deposit });
+      } catch (err) {
+        result.errors.push(`${String(deposit.txid).slice(0, 12)}: ${err?.message || "unknown"}`);
+      }
+    }
+
+    result.examined = handled.size;
+    return result;
+  }
+
   /** Reconcile a single txid against the node's current view. */
   async reconcile(txid, wallet, result, { known = null } = {}) {
     const existing = known || (await this.db.getDeposit(txid));

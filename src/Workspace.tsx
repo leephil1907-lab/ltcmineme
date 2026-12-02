@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
-import { Boxes, LayoutGrid, User as UserIcon, Wallet } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Boxes, LayoutGrid, QrCode, User as UserIcon, Wallet } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import { BrandMark } from './components/brand';
 import { ThemeToggle } from './components/marketing';
@@ -7,11 +7,14 @@ import Dashboard from './views/app/Dashboard';
 import Plans from './views/app/Plans';
 import Payouts from './views/app/Payouts';
 import Account from './views/app/Account';
+import Deposit from './views/app/Deposit';
+import { resendConfirmation } from './engine/auth';
 
-export type Tab = 'dashboard' | 'plans' | 'payouts' | 'account';
+export type Tab = 'dashboard' | 'deposit' | 'plans' | 'payouts' | 'account';
 
 const TABS: { id: Tab; label: string; icon: typeof LayoutGrid }[] = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutGrid },
+  { id: 'deposit', label: 'Add funds', icon: QrCode },
   { id: 'plans', label: 'Plans', icon: Boxes },
   { id: 'payouts', label: 'Payouts', icon: Wallet },
   { id: 'account', label: 'Account', icon: UserIcon },
@@ -33,6 +36,17 @@ export default function Workspace({ tab, onTab, user, notice, onNoticeDismiss, o
   onSignOut: () => void;
 }) {
   const title = useMemo(() => (tab === 'dashboard' ? greeting() : TABS.find((t) => t.id === tab)?.label ?? ''), [tab]);
+
+  // An unconfirmed address cannot buy or withdraw, so say it plainly and offer
+  // the resend right there instead of failing at checkout.
+  const needsVerification = Boolean(user) && !user?.email_confirmed_at;
+  const [resendState, setResendState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+  async function resend() {
+    if (!user?.email || resendState === 'sending') return;
+    setResendState('sending');
+    const result = await resendConfirmation(user.email);
+    setResendState(result.ok ? 'sent' : 'error');
+  }
 
   return (
     <div className="cn-shell">
@@ -56,6 +70,25 @@ export default function Workspace({ tab, onTab, user, notice, onNoticeDismiss, o
           </div>
         </header>
 
+        {needsVerification && (
+          <div className="cn-card tight" style={{ marginBottom: 14, borderColor: 'rgba(245,158,11,.4)' }}>
+            <div className="cn-row" style={{ border: 0, padding: 0, alignItems: 'flex-start' }}>
+              <span className="cn-row-main">
+                <b>Confirm your email to start mining</b>
+                <small>
+                  {resendState === 'sent'
+                    ? 'Confirmation email sent — open the link, then come back.'
+                    : `We sent a link to ${user?.email}. Buying a plan and withdrawing need a confirmed address.`}
+                  {resendState === 'error' ? ' The email could not be sent just now; try again in a minute.' : ''}
+                </small>
+              </span>
+              <button className="cn-act" style={{ padding: '9px 12px', whiteSpace: 'nowrap' }} onClick={() => void resend()} disabled={resendState === 'sending'}>
+                {resendState === 'sending' ? 'Sending…' : resendState === 'sent' ? 'Sent' : 'Resend'}
+              </button>
+            </div>
+          </div>
+        )}
+
         {notice && (
           <div className="cn-card tight" style={{ marginBottom: 14, display: 'flex', alignItems: 'center', gap: 10 }}>
             <span style={{ color: 'var(--emerald)', fontSize: 12.5, flex: 1 }}>{notice}</span>
@@ -70,6 +103,7 @@ export default function Workspace({ tab, onTab, user, notice, onNoticeDismiss, o
         </nav>
 
         {tab === 'dashboard' && <Dashboard onTab={onTab} />}
+        {tab === 'deposit' && <Deposit onTab={onTab} />}
         {tab === 'plans' && <Plans onDone={() => onTab('dashboard')} />}
         {tab === 'payouts' && <Payouts onTab={onTab} />}
         {tab === 'account' && <Account onSignOut={onSignOut} />}

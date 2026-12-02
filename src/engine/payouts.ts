@@ -58,6 +58,7 @@ const MESSAGES: Record<string, string> = {
   broadcast_failed: 'The payment could not be sent, so nothing left your balance. Try again in a moment.',
   rate_limited: 'Too many attempts in a short time. Wait a minute and try again.',
   authentication_required: 'Your session expired. Sign in again.',
+  email_not_verified: 'Confirm your email address before withdrawing — open the link we sent you, or resend it from the top of the screen.',
 };
 
 export function describeWithdrawalError(code: string, fallback?: string): string {

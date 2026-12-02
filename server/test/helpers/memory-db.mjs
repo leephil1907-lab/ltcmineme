@@ -7,6 +7,7 @@
 // fails here rather than only in production.
 
 export function createMemoryDb({ wallets = [] } = {}) {
+  const walletRows = wallets.map((wallet) => ({ id: wallet.id || `wallet-${wallet.address}`, ...wallet }));
   const deposits = new Map();
   const accounts = new Map();
   const ledgerTransactions = new Map();
@@ -36,7 +37,25 @@ export function createMemoryDb({ wallets = [] } = {}) {
 
     // ---- wallets & deposits (deposit watcher) ----
     async listWallets() {
-      return wallets.map((wallet) => ({ ...wallet }));
+      return walletRows.map((wallet) => ({ ...wallet }));
+    },
+    async getWalletForUser(userId, network = "litecoin-mainnet") {
+      const row = walletRows.find((w) => w.user_id === userId && (w.network ?? "litecoin-mainnet") === network);
+      return row ? { ...row } : null;
+    },
+    async insertWallet(row) {
+      const duplicate = walletRows.some((w) => w.address === row.address);
+      if (duplicate) throw new Error('duplicate key value violates unique constraint "wallets_network_address_key"');
+      const created = { id: `wallet-${walletRows.length + 1}`, network: "litecoin-mainnet", ...row };
+      walletRows.push(created);
+      return { ...created };
+    },
+    async listDepositsForUser(userId, limit = 20) {
+      return [...deposits.values()]
+        .filter((d) => d.user_id === userId)
+        .sort((a, b) => new Date(b.first_seen_at).getTime() - new Date(a.first_seen_at).getTime())
+        .slice(0, limit)
+        .map((d) => ({ ...d }));
     },
     async getDeposit(txid) {
       const row = deposits.get(txid);

@@ -86,6 +86,32 @@ export function createSupabaseDb({ url = null, serviceKey = null, timeoutMs = 12
       );
     },
 
+    /** The customer's deposit address for a network, if one was issued. */
+    async getWalletForUser(userId, network = "litecoin-mainnet") {
+      return first(
+        await request(
+          `/wallets?user_id=eq.${encode(userId)}&network=eq.${encode(network)}&select=*&limit=1`
+        )
+      );
+    },
+
+    async insertWallet(row) {
+      return first(
+        await request(`/wallets`, {
+          method: "POST",
+          body: row,
+          prefer: "return=representation"
+        })
+      );
+    },
+
+    async listDepositsForUser(userId, limit = 20) {
+      const rows = await request(
+        `/deposits?user_id=eq.${encode(userId)}&select=*&order=first_seen_at.desc&limit=${Number(limit) || 20}`
+      );
+      return Array.isArray(rows) ? rows : [];
+    },
+
     // ---- payouts & allowances ----
     /** Active contracts, with the plan each one was bought from. */
     async listActiveContracts(userId) {

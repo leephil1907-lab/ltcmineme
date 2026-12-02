@@ -4,7 +4,7 @@ import { ARRIVED_WITH_AUTH_LINK, signOutNow, useAuthEvents, useAuthState } from 
 import { MarketingShell, navigate } from './components/marketing';
 import { BrandMark } from './components/brand';
 
-const ROUTES: AppRoute[] = ['dashboard', 'plans', 'payouts', 'account'];
+const ROUTES: AppRoute[] = ['dashboard', 'deposit', 'plans', 'payouts', 'account'];
 
 // The console used to have twelve pages. Old links keep working: each hash
 // lands on the screen that now owns that job.
@@ -12,6 +12,7 @@ const APP_ALIASES: Record<string, AppRoute> = {
   command: 'dashboard', portfolio: 'dashboard', observatory: 'dashboard', facilities: 'dashboard',
   intelligence: 'plans', strategy: 'plans', marketplace: 'plans',
   wallet: 'payouts', proof: 'payouts',
+  funding: 'deposit', fund: 'deposit',
   achievements: 'account', alerts: 'account', settings: 'account',
 };
 

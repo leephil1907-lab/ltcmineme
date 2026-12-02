@@ -46,6 +46,7 @@ const MESSAGES: Record<string, string> = {
   invalid_quantity: 'Enter a whole number of slots between 1 and 50.',
   idempotency_key_required: 'The request was missing a purchase key. Reload and try again.',
   authentication_required: 'Your session expired. Sign in again to continue.',
+  email_not_verified: 'Confirm your email address first — open the link we sent you, or resend it from the top of the screen.',
   rate_limited: 'Too many attempts in a short time. Wait a minute and try again.',
 };
 
