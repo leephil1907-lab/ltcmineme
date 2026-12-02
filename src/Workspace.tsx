@@ -16,7 +16,7 @@ import Marketplace from './views/Marketplace';
 import Portfolio from './views/Portfolio';
 import WalletView from './views/Wallet';
 import ProofMining from './views/ProofMining';
-import Rewards from './views/Rewards';
+import Achievements from './views/Achievements';
 import AlertsView from './views/AlertsView';
 import SettingsView from './views/Settings';
 
@@ -59,7 +59,7 @@ function viewFor(route: AppRoute) {
     case 'portfolio': return <Portfolio />;
     case 'wallet': return <WalletView />;
     case 'proof': return <ProofMining />;
-    case 'achievements': return <Rewards />;
+    case 'achievements': return <Achievements />;
     case 'alerts': return <AlertsView />;
     case 'settings': return <SettingsView />;
   }
@@ -115,7 +115,7 @@ export default function Workspace({ route, onRoute, onSite, user, notice, onNoti
       <aside className={`sidebar ${collapsed ? 'collapsed' : ''} ${drawer ? 'open' : ''}`}>
         <div className="brand">
           <span className="brand-mark">Ł</span>
-          {!collapsed && <span className="brand-word grow">SILVER<span>HASH</span><small>Mining Ops</small></span>}
+          {!collapsed && <span className="brand-word grow">SILVER<span>HASH</span><small>Litecoin account</small></span>}
           <button className="icon-btn" style={{ padding: 6, border: 0, background: 'transparent' }}
             onClick={() => (window.innerWidth <= 980 ? setDrawer(false) : setCollapsed(!collapsed))}
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>

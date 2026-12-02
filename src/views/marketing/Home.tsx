@@ -14,13 +14,13 @@ import { FlowRail } from '../../components/diagrams';
 import MiningIllustration from '../../components/MiningIllustration';
 
 const STATUS_ROWS: { component: string; status: ReactNode }[] = [
-  { component: 'Live network feeds (Blockchair, CoinPaprika)', status: <StatusPill tone="operational" /> },
-  { component: 'Accounts, sessions & password reset', status: <StatusPill tone="operational" /> },
-  { component: 'Append-only double-entry ledger', status: <StatusPill tone="operational" /> },
-  { component: 'Estimate model (day-by-day difficulty ramp)', status: <StatusPill tone="operational" /> },
-  { component: 'Mining capacity (operator inventory)', status: <StatusPill tone="pending" label="Pending — none published" /> },
-  { component: 'Deposits, withdrawals & payouts', status: <StatusPill tone="pending" label="Pending — no provider" /> },
-  { component: 'Facilities, hardware & pool visibility', status: <StatusPill tone="not-connected" /> },
+  { component: 'Live Litecoin market and network data', status: <StatusPill tone="operational" /> },
+  { component: 'Account access and password recovery', status: <StatusPill tone="operational" /> },
+  { component: 'Account balance history', status: <StatusPill tone="operational" /> },
+  { component: 'Reward estimates', status: <StatusPill tone="operational" /> },
+  { component: 'Mining plans and available capacity', status: <StatusPill tone="pending" label="Pending — none published" /> },
+  { component: 'Payments and withdrawals', status: <StatusPill tone="pending" label="Pending — no provider" /> },
+  { component: 'Mining equipment and facility updates', status: <StatusPill tone="not-connected" /> },
 ];
 
 export default function Home() {
@@ -61,7 +61,7 @@ export default function Home() {
               </p>
             </div>
 
-            <MiningIllustration price={price ? formatUsd(price.priceUsd) : 'Loading'} change={price ? formatSignedPct(change) : 'Live market'} hashrate={netHash ? formatHashrate(netHash) : 'Updating'} />>
+            <MiningIllustration price={price ? formatUsd(price.priceUsd) : 'Loading'} change={price ? formatSignedPct(change) : 'Live market'} hashrate={netHash ? formatHashrate(netHash) : 'Updating'} />
           </div>
         </div>
       </section>
@@ -71,22 +71,18 @@ export default function Home() {
         <div className="sh-wrap">
           <div className="sh-grid c3">
             <div className="sh-card">
-              <Feature icon={<DatabaseZap size={18} />} title="Real data, attributed">
-                Difficulty, hashrate and price come straight from Blockchair, CoinPaprika and
-                CoinGecko — stamped with their source and fetch time. A failed feed shows an error,
-                never a substituted number.
+              <Feature icon={<DatabaseZap size={18} />} title="Live Litecoin information">
+                See current Litecoin market and network information with its source clearly identified.
               </Feature>
             </div>
             <div className="sh-card">
-              <Feature icon={<ShieldCheck size={18} />} title="Append-only ledger" tone="lime">
-                Balances are posted as balanced double-entry transactions in Postgres. History is
-                immutable and recomputable; nothing is edited after the fact.
+              <Feature icon={<ShieldCheck size={18} />} title="Clear account history" tone="lime">
+                Your account history is recorded consistently so you can review changes over time.
               </Feature>
             </div>
             <div className="sh-card">
-              <Feature icon={<Wallet size={18} />} title="No capacity until verified" tone="dim">
-                Plans appear only from operator-published inventory. If there is none, the page says
-                so and stays empty — the marketplace is never padded to look busy.
+              <Feature icon={<Wallet size={18} />} title="Plans shown honestly" tone="dim">
+                Mining plans will appear when availability has been confirmed. We do not display invented offers.
               </Feature>
             </div>
           </div>
