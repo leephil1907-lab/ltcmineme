@@ -81,6 +81,7 @@ export function useDeposits() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [checkMessage, setCheckMessage] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
 
   const reload = useCallback(() => setTick((n) => n + 1), []);
@@ -133,8 +134,16 @@ export function useDeposits() {
     if (!token || busy) return;
     setBusy(true);
     setError(null);
+    setCheckMessage(null);
     try {
-      await call('/api/v1/deposits/check', token, { method: 'POST' });
+      const result = await call<Record<string, unknown>>('/api/v1/deposits/check', token, { method: 'POST' });
+      const detected = Number(result.detected || 0);
+      const confirming = Number(result.confirming || 0);
+      const confirmed = Number(result.confirmed || 0);
+      const waiting = detected + confirming;
+      setCheckMessage(waiting || confirmed
+        ? `Checked just now — ${confirmed} confirmed, ${waiting} still waiting.`
+        : 'Checked just now — no new payments.');
       reload();
     } catch (err) {
       setError(err instanceof PurchaseFailure ? describeDepositError(err.code, err.message) : 'The check could not run.');
@@ -143,5 +152,5 @@ export function useDeposits() {
     }
   }, [token, busy, reload]);
 
-  return { overview, error, loading, busy, reload, createAddress, checkNow, token };
+  return { overview, error, loading, busy, checkMessage, reload, createAddress, checkNow, token };
 }
