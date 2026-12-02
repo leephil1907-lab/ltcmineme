@@ -58,14 +58,14 @@ export default function Marketplace() {
         ) : <SkeletonBlock style={{ width: '100%', height: 44 }} />}
       </Panel>
 
-      <Panel title="Contract inventory" sub={cfg ? 'Fetched live from the platform database' : 'Database not configured for this deployment'}
+      <Panel title="Available mining plans" sub={cfg ? 'Latest published plans' : 'Plan listings are not available yet'}
         action={cfg ? <Badge tone={inventory.status === 'live' ? 'good' : 'warn'}>{inventory.status}</Badge> : <Badge tone="bad">not configured</Badge>}>
         {!cfg ? (
           <EmptyState
             title="No mining plans available yet"
             desc={
               <>
-                This deployment has no platform database configured, so no plans can exist — and none are shown.
+                Mining plans are not available on this site yet.
                 The database is live on configured deployments: published inventory appears here the moment
                 SilverHashs add real plans — with real pricing, real equipment details, real availability counts
                 and a side-by-side comparison engine. Until then the honest listing is: <b>zero contracts available</b>.
@@ -79,7 +79,7 @@ export default function Marketplace() {
             action={<button className="btn ghost sm" onClick={inventory.reload}>Retry</button>}
           />
         ) : inventory.data && inventory.data.length === 0 ? (
-          <EmptyState title="Inventory is empty" desc="The database is reachable but no offers are published yet." />
+          <EmptyState title="No mining plans yet" desc="New plans will appear here when mining capacity and pricing have been confirmed." />
         ) : inventory.data ? (
           <div className="table-scroll">
             <table className="data-table">
@@ -104,10 +104,10 @@ export default function Marketplace() {
             <li>Historical performance of the underlying capacity where it exists — and an explicit "new capacity" flag where it does not</li>
           </ul>
         </Panel>
-        <Panel title="Comparison engine" sub="Available the moment inventory exists">
+        <Panel title="Compare mining plans" sub="Available the moment inventory exists">
           <div className="methodology" style={{ fontSize: 12.3 }}>
             The comparison engine ranks live listings by cost per GH/s over the selected horizon, projects
-            break-even under your own assumptions (Intelligence Engine inputs carry over), and surfaces fee
+            break-even under your own assumptions (your reward estimate settings carry over), and surfaces fee
             breakdowns line by line. It is built and wired to the estimate math — it is simply waiting on real
             inventory, which is the one thing that cannot be faked responsibly.
           </div>
