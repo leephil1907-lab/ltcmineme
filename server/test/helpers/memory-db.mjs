@@ -1,0 +1,177 @@
+// In-memory persistence adapter for tests.
+//
+// Enforces the same invariants as post_ledger_transaction(): at least two
+// entries, a balanced debit/credit total, positive amounts on existing
+// accounts, and a unique idempotency key that cannot be reused with a
+// different payload. Kept deliberately strict, so a watcher or purchase bug
+// fails here rather than only in production.
+
+export function createMemoryDb({ wallets = [] } = {}) {
+  const deposits = new Map();
+  const accounts = new Map();
+  const ledgerTransactions = new Map();
+  const entries = [];
+  const audits = [];
+  const offers = new Map();
+  const contracts = new Map();
+  let accountSeq = 0;
+  let contractSeq = 0;
+
+  const averageBalance = (accountId) =>
+    entries
+      .filter((entry) => entry.account_id === accountId && entry.status !== "reversed")
+      .reduce((total, entry) => total + (entry.direction === "credit" ? 1 : -1) * Number(entry.amount), 0);
+
+  return {
+    // exposed for assertions
+    deposits,
+    accounts,
+    ledgerTransactions,
+    entries,
+    audits,
+    offers,
+    contracts,
+
+    // ---- wallets & deposits (deposit watcher) ----
+    async listWallets() {
+      return wallets.map((wallet) => ({ ...wallet }));
+    },
+    async getDeposit(txid) {
+      const row = deposits.get(txid);
+      return row ? { ...row } : null;
+    },
+    async listOpenDeposits(limit = 200) {
+      return [...deposits.values()].filter((d) => d.status !== "rejected").slice(0, limit).map((d) => ({ ...d }));
+    },
+    async insertDeposit(row) {
+      if (deposits.has(row.txid)) {
+        throw new Error('duplicate key value violates unique constraint "deposits_txid_key"');
+      }
+      deposits.set(row.txid, { ...row });
+      return { ...deposits.get(row.txid) };
+    },
+    async updateDeposit(txid, patch) {
+      const current = deposits.get(txid);
+      if (!current) throw new Error("deposit not found");
+      deposits.set(txid, { ...current, ...patch });
+      return { ...deposits.get(txid) };
+    },
+
+    // ---- ledger ----
+    async getLedgerTransaction(key) {
+      const row = ledgerTransactions.get(key);
+      return row ? { id: row.id, eventType: row.eventType, asset: row.asset } : null;
+    },
+    async ensureAccount({ code, accountType, ownerUserId = null }) {
+      if (accounts.has(code)) return { ...accounts.get(code) };
+      const account = {
+        id: `acct-${++accountSeq}`,
+        account_code: code,
+        account_type: accountType,
+        owner_user_id: ownerUserId,
+        asset: "LTC"
+      };
+      accounts.set(code, account);
+      return { ...account };
+    },
+    async getAccountBalance(accountId) {
+      return averageBalance(accountId);
+    },
+    async postLedger({ idempotencyKey, eventType, asset = "LTC", entries: rows, metadata = {} }) {
+      if (!idempotencyKey || String(idempotencyKey).trim().length < 8) {
+        throw new Error("A valid idempotency key is required.");
+      }
+      if (!Array.isArray(rows) || rows.length < 2) {
+        throw new Error("At least two ledger entries are required.");
+      }
+      const known = new Set([...accounts.values()].map((a) => a.id));
+      for (const row of rows) {
+        if (!row.account_id || !known.has(row.account_id)) {
+          throw new Error("Every ledger account must exist and use the transaction asset.");
+        }
+        if (row.direction !== "debit" && row.direction !== "credit") {
+          throw new Error("Ledger entries contain invalid account, direction or amount values.");
+        }
+        if (!/^[0-9]+(\.[0-9]{1,12})?$/.test(String(row.amount)) || Number(row.amount) <= 0) {
+          throw new Error("Ledger entries contain invalid account, direction or amount values.");
+        }
+      }
+      const debits = rows.filter((r) => r.direction === "debit").reduce((s, r) => s + Number(r.amount), 0);
+      const credits = rows.filter((r) => r.direction === "credit").reduce((s, r) => s + Number(r.amount), 0);
+      if (debits.toFixed(12) !== credits.toFixed(12)) {
+        throw new Error("Ledger transaction is not balanced.");
+      }
+      const existing = ledgerTransactions.get(idempotencyKey);
+      if (existing) {
+        const same =
+          existing.eventType === eventType &&
+          JSON.stringify(existing.rows) === JSON.stringify(rows) &&
+          JSON.stringify(existing.metadata) === JSON.stringify(metadata);
+        if (!same) throw new Error("Idempotency key was already used for a different transaction payload.");
+        return existing.id;
+      }
+      const id = `txn-${ledgerTransactions.size + 1}`;
+      ledgerTransactions.set(idempotencyKey, { id, eventType, asset, rows, metadata });
+      for (const row of rows) entries.push({ ...row, status: "posted", ledger_transaction_id: id });
+      return id;
+    },
+    async audit(event) {
+      audits.push(event);
+    },
+
+    // ---- marketplace & contracts ----
+    seedOffer(offer) {
+      const row = {
+        published: true,
+        available_slots: null,
+        price_usd: 100,
+        hashrate_gh: 1000,
+        duration_days: 30,
+        maint: null,
+        ...offer
+      };
+      offers.set(row.id, row);
+      return row;
+    },
+    async getOffer(id) {
+      const row = offers.get(String(id));
+      return row ? { ...row } : null;
+    },
+    async insertContract(row) {
+      if (row.external_contract_ref) {
+        for (const existing of contracts.values()) {
+          if (existing.external_contract_ref === row.external_contract_ref) return null; // unique violation
+        }
+      }
+      const id = `contract-${++contractSeq}`;
+      const created = {
+        id,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        ...row
+      };
+      contracts.set(id, created);
+      return { ...created };
+    },
+    async getContractByRef(ref) {
+      for (const row of contracts.values()) {
+        if (row.external_contract_ref === ref) return { ...row };
+      }
+      return null;
+    },
+    async updateContract(id, patch) {
+      const current = contracts.get(id);
+      if (!current) return null;
+      contracts.set(id, { ...current, ...patch, updated_at: new Date().toISOString() });
+      return { ...contracts.get(id) };
+    },
+    /** Compare-and-set on remaining slots, mirroring the PATCH ...&available_slots=eq.<old> guard. */
+    async decrementSlots(offerId, expected, next) {
+      const offer = offers.get(offerId);
+      if (!offer) return false;
+      if (Number(offer.available_slots) !== Number(expected)) return false;
+      offers.set(offerId, { ...offer, available_slots: Number(next) });
+      return true;
+    }
+  };
+}

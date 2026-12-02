@@ -3,7 +3,8 @@ import { randomUUID } from "node:crypto";
 import { getLitecoinHealth, litecoinConfigured } from "./providers/litecoin-core.mjs";
 import { getPoolHealth } from "./providers/pool-api.mjs";
 import { DepositWatcher } from "./deposits/watcher.mjs";
-import { createSupabaseDb } from "./deposits/supabase-db.mjs";
+import { ContractService } from "./contracts/purchase.mjs";
+import { createSupabaseDb } from "./db.mjs";
 
 const PORT = Number(process.env.PORT || 10000);
 const SUPABASE_URL = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
@@ -26,6 +27,38 @@ function createDepositWatcher() {
     db: createSupabaseDb(),
     requiredConfirmations: DEPOSIT_REQUIRED_CONFIRMATIONS,
     logger: (message) => process.stdout.write(`${message}\n`)
+  });
+}
+
+function createContractService() {
+  return new ContractService({
+    db: createSupabaseDb(),
+    logger: (message) => process.stdout.write(`${message}\n`)
+  });
+}
+
+/** Small JSON body reader. Bounded so a large upload cannot exhaust memory. */
+function readJsonBody(req, limit = 8_192) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    req.on("data", (chunk) => {
+      size += chunk.length;
+      if (size > limit) {
+        reject(new Error("payload_too_large"));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on("end", () => {
+      try {
+        resolve(JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}"));
+      } catch (err) {
+        reject(err);
+      }
+    });
+    req.on("error", reject);
   });
 }
 
@@ -215,6 +248,7 @@ async function handle(req, res) {
         intervalMs: DEPOSIT_WATCHER_INTERVAL_MS,
         requiredConfirmations: DEPOSIT_REQUIRED_CONFIRMATIONS
       },
+      purchases: SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY ? "configured" : "not_configured",
       observedAt: new Date().toISOString()
     });
     return;
@@ -310,6 +344,54 @@ async function handle(req, res) {
       return;
     }
     send(res, 404, { error: "not_found" });
+    return;
+  }
+
+  // Buy a published plan with posted balance. The contract is reserved as
+  // 'pending', the purchase is posted under contract:<key>, then it is marked
+  // active — so a retry resumes rather than double-charging.
+  if (req.method === "POST" && url.pathname === "/api/v1/contracts/purchase") {
+    if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+      send(res, 503, {
+        error: "purchases_not_configured",
+        message: "Purchases require SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY on the API service."
+      });
+      return;
+    }
+    let body;
+    try {
+      body = await readJsonBody(req);
+    } catch {
+      send(res, 400, { error: "invalid_json" });
+      return;
+    }
+    let market;
+    try {
+      market = await cachedFetch("market", 60_000, fetchMarketSnapshot);
+    } catch {
+      send(res, 503, {
+        error: "price_unavailable",
+        message: "The LTC/USD rate could not be reached, so no LTC amount can be quoted. No rate is invented."
+      });
+      return;
+    }
+    try {
+      const result = await createContractService().purchase({
+        userId: user.id,
+        offerId: String(body?.offer_id || ""),
+        quantity: Number(body?.quantity ?? 1),
+        idempotencyKey: String(body?.idempotency_key || ""),
+        ltcUsdPrice: market?.priceUsd
+      });
+      send(res, result.replayed ? 200 : 201, result);
+    } catch (err) {
+      const status = Number.isInteger(err?.status) ? err.status : 500;
+      send(res, status, {
+        error: err?.code || "purchase_failed",
+        message: err?.message || "The purchase could not be completed.",
+        ...(err?.detail && Object.keys(err.detail).length ? { detail: err.detail } : {})
+      });
+    }
     return;
   }
 

@@ -179,5 +179,42 @@ LTC_STUB_PORT=18543 npm --prefix server run stub:node   # run the stub node by h
 The stub in `server/stub/ltc-node.mjs` is test-only and must never be deployed to
 production; it exposes a `__control` API for mining blocks and orphaning transactions.
 
+## Contract purchase & activation
+`POST /api/v1/contracts/purchase` (authenticated, JSON body) buys published
+inventory with a user's posted ledger balance.
+
+```
+{ "offer_id": "<uuid>", "quantity": 1, "idempotency_key": "<>= 8 chars>" }
+```
+
+Rules:
+- Funds are the credit side of confirmed deposits only — the same balance the
+  deposit watcher posts. A purchase with no posted balance is refused with
+  `402 insufficient_funds` and **nothing is written** (no contract row, no entries).
+- Inventory is priced in USD (`market_offers.price_usd`), so the amount debited in
+  LTC is quoted at the live LTC/USD rate at purchase time. The rate is stored in
+  the ledger metadata (`ltc_usd`) so the charge is auditable later. If no rate is
+  available the purchase fails with `503 price_unavailable` — a rate is never invented.
+- Double entry per purchase: debit `user:<uuid>:ltc`, credit
+  `platform:ltc:revenue:contracts`, event type `contract_purchase`.
+- Lifecycle is crash-safe: the contract is reserved as `pending` under the
+  caller's key as its unique `external_contract_ref`, the ledger posts under
+  `contract:<key>`, then the row is updated to `active` with `starts_at` and
+  `ends_at` (term = the offer's `duration_days`). A retry resumes from whichever
+  step committed; a death between posting and activation leaves a reserved
+  contract, never a free one.
+- Retrying with the same `idempotency_key` returns the same contract
+  (`replayed: true`), charges once and decrements slots once.
+- Slots use a guarded decrement (`available_slots=eq.<expected>`), so concurrent
+  purchases cannot oversell; a lost race is logged rather than silently absorbed.
+- Refusals: `offer_not_found` (unpublished or unknown), `offer_incomplete`
+  (no price/hashrate/term published), `offer_sold_out`, `invalid_quantity`
+  (1–50), `insufficient_funds`, `price_unavailable`.
+
+Requires `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` on the API service; without
+them the route answers `503 purchases_not_configured`. Inventory still has to be
+inserted by an operator (`market_offers`, `published = true`) — the storefront and
+the purchase path both read the same table, so an empty marketplace cannot be bought from.
+
 ## Verification
 Run `npm run typecheck`, `npm run build`, `npm run check:server`, and `npm run build:admin`. Successful builds do not prove external provider connectivity or live mining.

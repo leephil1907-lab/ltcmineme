@@ -12,6 +12,7 @@ import assert from "node:assert/strict";
 
 import { server as stub } from "../stub/ltc-node.mjs";
 import { litecoinRpc } from "../providers/litecoin-core.mjs";
+import { createMemoryDb } from "./helpers/memory-db.mjs";
 import {
   DepositWatcher,
   CLEARING_ACCOUNT_CODE,
@@ -26,83 +27,8 @@ const USER_ID = "11111111-1111-4111-8111-111111111111";
 const WALLET_ID = "22222222-2222-4222-8222-222222222222";
 const ADDRESS = "tltc1qstubaddress0000000000000000000000000";
 
-/** In-memory stand-in for the Supabase service-role adapter. */
-function createMemoryDb() {
-  const deposits = new Map();
-  const accounts = new Map();
-  const ledgerTransactions = new Map();
-  const entries = [];
-  const audits = [];
-  let accountSeq = 0;
-
-  return {
-    deposits,
-    accounts,
-    ledgerTransactions,
-    entries,
-    audits,
-
-    async listWallets() {
-      return [{ id: WALLET_ID, user_id: USER_ID, address: ADDRESS, network: "litecoin-testnet" }];
-    },
-    async getDeposit(txid) {
-      return deposits.get(txid) || null;
-    },
-    async listOpenDeposits(limit = 200) {
-      return [...deposits.values()].filter((d) => d.status !== "rejected").slice(0, limit);
-    },
-    async insertDeposit(row) {
-      if (deposits.has(row.txid)) throw new Error("duplicate key value violates unique constraint \"deposits_txid_key\"");
-      deposits.set(row.txid, { ...row });
-      return deposits.get(row.txid);
-    },
-    async updateDeposit(txid, patch) {
-      const current = deposits.get(txid);
-      if (!current) throw new Error("deposit not found");
-      deposits.set(txid, { ...current, ...patch });
-      return deposits.get(txid);
-    },
-    async getLedgerTransaction(key) {
-      return ledgerTransactions.get(key) || null;
-    },
-    async ensureAccount({ code, accountType, ownerUserId = null }) {
-      if (accounts.has(code)) return accounts.get(code);
-      const account = { id: `acct-${++accountSeq}`, account_code: code, account_type: accountType, owner_user_id: ownerUserId };
-      accounts.set(code, account);
-      return account;
-    },
-    /** Mirrors post_ledger_transaction: balanced, positive, idempotent. */
-    async postLedger({ idempotencyKey, eventType, asset, entries: rows, metadata }) {
-      if (!idempotencyKey || idempotencyKey.trim().length < 8) throw new Error("A valid idempotency key is required.");
-      if (!Array.isArray(rows) || rows.length < 2) throw new Error("At least two ledger entries are required.");
-      const debits = rows.filter((r) => r.direction === "debit").reduce((s, r) => s + Number(r.amount), 0);
-      const credits = rows.filter((r) => r.direction === "credit").reduce((s, r) => s + Number(r.amount), 0);
-      if (debits.toFixed(8) !== credits.toFixed(8)) throw new Error("Ledger transaction is not balanced.");
-      for (const row of rows) {
-        if (!row.account_id || !accounts.has(row.account_code || "")) {
-          const exists = [...accounts.values()].some((a) => a.id === row.account_id);
-          if (!exists) throw new Error("Every ledger account must exist and use the transaction asset.");
-        }
-        if (!(Number(row.amount) > 0)) throw new Error("Ledger entries contain invalid account, direction or amount values.");
-      }
-      const existing = ledgerTransactions.get(idempotencyKey);
-      if (existing) {
-        const same =
-          JSON.stringify({ e: existing.eventType, rows: existing.rows, metadata: existing.metadata }) ===
-          JSON.stringify({ e: eventType, rows, metadata });
-        if (!same) throw new Error("Idempotency key was already used for a different transaction payload.");
-        return existing.id;
-      }
-      const id = `txn-${ledgerTransactions.size + 1}`;
-      ledgerTransactions.set(idempotencyKey, { id, eventType, asset, rows, metadata });
-      for (const row of rows) entries.push({ ...row, ledger_transaction_id: id });
-      return id;
-    },
-    async audit(event) {
-      audits.push(event);
-    }
-  };
-}
+const WALLET = { id: WALLET_ID, user_id: USER_ID, address: ADDRESS, network: "litecoin-testnet" };
+const makeDb = () => createMemoryDb({ wallets: [WALLET] });
 
 // ---- test server ----
 const stubPort = await new Promise((resolve) => {
@@ -171,7 +97,7 @@ test("receivedAmount sums only outputs paying the watched address", () => {
 
 test("a new deposit is detected at zero confirmations and not posted", async () => {
   await reset();
-  const db = createMemoryDb();
+  const db = makeDb();
   const watcher = buildWatcher(db);
   const { txid } = await credit(1.25);
 
@@ -189,7 +115,7 @@ test("a new deposit is detected at zero confirmations and not posted", async () 
 
 test("confirmations advance the status through confirming", async () => {
   await reset();
-  const db = createMemoryDb();
+  const db = makeDb();
   const watcher = buildWatcher(db); // required: 3
   const { txid } = await credit(2);
 
@@ -205,7 +131,7 @@ test("confirmations advance the status through confirming", async () => {
 
 test("reaching the required depth posts one balanced ledger transaction", async () => {
   await reset();
-  const db = createMemoryDb();
+  const db = makeDb();
   const watcher = buildWatcher(db);
   const { txid } = await credit(3.5);
 
@@ -240,7 +166,7 @@ test("reaching the required depth posts one balanced ledger transaction", async 
 
 test("repeat passes never post the same deposit twice", async () => {
   await reset();
-  const db = createMemoryDb();
+  const db = makeDb();
   const watcher = buildWatcher(db);
   const { txid } = await credit(1);
   await watcher.syncOnce();
@@ -261,7 +187,7 @@ test("repeat passes never post the same deposit twice", async () => {
 
 test("a conflicted transaction is marked orphaned and never posted", async () => {
   await reset();
-  const db = createMemoryDb();
+  const db = makeDb();
   const watcher = buildWatcher(db);
   const { txid } = await credit(4);
 
@@ -281,7 +207,7 @@ test("a conflicted transaction is marked orphaned and never posted", async () =>
 
 test("an unposted deposit the node forgets is marked orphaned", async () => {
   await reset();
-  const db = createMemoryDb();
+  const db = makeDb();
   const { txid } = await credit(2);
   await buildWatcher(db).syncOnce();
   assert.equal(db.deposits.get(txid).status, "detected");
@@ -305,7 +231,7 @@ test("an unposted deposit the node forgets is marked orphaned", async () => {
 
 test("a posted deposit the node forgets is flagged, not orphaned", async () => {
   await reset();
-  const db = createMemoryDb();
+  const db = makeDb();
   const { txid } = await credit(1);
   await buildWatcher(db).syncOnce();
   await mine(3);
@@ -331,7 +257,7 @@ test("a posted deposit the node forgets is flagged, not orphaned", async () => {
 
 test("a reorg after posting is reported for manual reversal, never mutated", async () => {
   await reset();
-  const db = createMemoryDb();
+  const db = makeDb();
   const watcher = buildWatcher(db);
   const { txid } = await credit(0.8);
   await watcher.syncOnce();
@@ -356,7 +282,7 @@ test("a reorg after posting is reported for manual reversal, never mutated", asy
 
 test("transactions to unregistered addresses are ignored", async () => {
   await reset();
-  const db = createMemoryDb();
+  const db = makeDb();
   const watcher = buildWatcher(db);
   await control("credit", { address: "tltc1qnotourswallet", amount: 9 });
 
@@ -367,7 +293,7 @@ test("transactions to unregistered addresses are ignored", async () => {
 
 test("no watch addresses yields an actionable error instead of a silent pass", async () => {
   await reset();
-  const db = createMemoryDb();
+  const db = makeDb();
   db.listWallets = async () => [];
   const summary = await buildWatcher(db).syncOnce();
 
