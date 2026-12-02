@@ -16,29 +16,29 @@ import Marketplace from './views/Marketplace';
 import Portfolio from './views/Portfolio';
 import WalletView from './views/Wallet';
 import ProofMining from './views/ProofMining';
-import Achievements from './views/Achievements';
+import Rewards from './views/Rewards';
 import AlertsView from './views/AlertsView';
 import SettingsView from './views/Settings';
 
 interface NavItem { id: AppRoute; label: string; icon: typeof Gauge; caption: string; }
 const NAV: { group: string; items: NavItem[] }[] = [
-  { group: 'Operations', items: [
-    { id: 'command', label: 'Command Center', icon: Gauge, caption: 'Live operations terminal' },
-    { id: 'observatory', label: 'Network Observatory', icon: Radio, caption: 'Litecoin network telemetry' },
-    { id: 'facilities', label: 'Facility Explorer', icon: Globe2, caption: 'Infrastructure map' },
+  { group: 'Mining', items: [
+    { id: 'command', label: 'Overview', icon: Gauge, caption: 'Your mining account at a glance' },
+    { id: 'observatory', label: 'Litecoin network', icon: Radio, caption: 'Live network activity' },
+    { id: 'facilities', label: 'Mining facilities', icon: Globe2, caption: 'Explore mining locations' },
   ]},
-  { group: 'Analysis', items: [
-    { id: 'intelligence', label: 'Intelligence Engine', icon: LineChart, caption: 'Scenario modeling' },
-    { id: 'strategy', label: 'Strategy Lab', icon: Beaker, caption: 'Reinvestment comparison' },
+  { group: 'Your plan', items: [
+    { id: 'intelligence', label: 'Earnings overview', icon: LineChart, caption: 'Explore potential rewards' },
+    { id: 'strategy', label: 'Earnings planner', icon: Beaker, caption: 'Compare possible outcomes' },
     { id: 'marketplace', label: 'Marketplace', icon: Store, caption: 'Build an allocation' },
   ]},
-  { group: 'Holdings', items: [
+  { group: 'Your money', items: [
     { id: 'portfolio', label: 'Portfolio', icon: PieChart, caption: 'Allocation & performance' },
-    { id: 'wallet', label: 'Smart Wallet', icon: Wallet, caption: 'Balances & statements' },
-    { id: 'proof', label: 'Proof of Mining', icon: ShieldCheck, caption: 'Operational records' },
+    { id: 'wallet', label: 'Wallet', icon: Wallet, caption: 'Balances & statements' },
+    { id: 'proof', label: 'Mining records', icon: ShieldCheck, caption: 'Your activity and records' },
   ]},
   { group: 'Account', items: [
-    { id: 'achievements', label: 'Achievements', icon: Award, caption: 'Milestones & loyalty' },
+    { id: 'achievements', label: 'Rewards', icon: Award, caption: 'Milestones & loyalty' },
     { id: 'alerts', label: 'Alerts', icon: Bell, caption: 'Notification rules' },
     { id: 'settings', label: 'Settings', icon: Settings, caption: 'Preferences' },
   ]},
@@ -59,7 +59,7 @@ function viewFor(route: AppRoute) {
     case 'portfolio': return <Portfolio />;
     case 'wallet': return <WalletView />;
     case 'proof': return <ProofMining />;
-    case 'achievements': return <Achievements />;
+    case 'achievements': return <Rewards />;
     case 'alerts': return <AlertsView />;
     case 'settings': return <SettingsView />;
   }
@@ -94,7 +94,7 @@ export default function Workspace({ route, onRoute, onSite, user, notice, onNoti
   useEffect(() => { if (palette) setTimeout(() => paletteInput.current?.focus(), 40); }, [palette]);
   useEffect(() => { setDrawer(false); setNotif(false); setAcct(false); }, [route]);
 
-  const crumb = NAV.find(g => g.items.some(i => i.id === route))?.group ?? 'Operations';
+  const crumb = NAV.find(g => g.items.some(i => i.id === route))?.group ?? 'Mining';
   // Contract badge counter: measured from real contracts once accounts exist.
   // There are none today, so the badge stays hidden rather than showing fiction.
   const activeContracts = 0;
@@ -140,8 +140,8 @@ export default function Workspace({ route, onRoute, onSite, user, notice, onNoti
         <div className="sidebar-foot">
           {!collapsed && (
             <div className="integration-card">
-              <b><span className="led" /> Integrations offline</b>
-              <small>Pool, chain and payout adapters are not connected. Everything shown comes from live public feeds and your real account records — nothing is simulated.</small>
+              <b><span className="led" /> Some services are not connected yet</b>
+              <small>Some mining and payment services are still being connected. We show live network information and your actual account records.</small>
             </div>
           )}
           <button className="nav-item" onClick={onSite}><Globe2 size={16} />{!collapsed && <span className="nav-label">Public site</span>}</button>
@@ -156,7 +156,7 @@ export default function Workspace({ route, onRoute, onSite, user, notice, onNoti
             <h1>{TITLES[route]}</h1>
           </div>
           <button className="search-btn" onClick={() => setPalette(true)}>
-            <Search size={15} /><span className="search-text">Search or jump to…</span><span className="kbd">⌘K</span>
+            <Search size={15} /><span className="search-text">Search your account…</span><span className="kbd">⌘K</span>
           </button>
           <div className="notif-wrap">
             <button className="icon-btn" onClick={() => setNotif(v => !v)} aria-label="Notifications"><Bell size={17} /></button>
@@ -232,7 +232,7 @@ export default function Workspace({ route, onRoute, onSite, user, notice, onNoti
             <motion.div className="palette glass" initial={{ opacity: 0, y: 14, scale: 0.985 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8, scale: 0.99 }} transition={{ duration: 0.18 }} onClick={e => e.stopPropagation()}>
               <input ref={paletteInput} value={q} onChange={e => setQ(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter' && results[0]) { onRoute(results[0].id); setPalette(false); setQ(''); } }}
-                placeholder="Jump to a workspace…" />
+                placeholder="Find a page…" />
               <div className="palette-list">
                 {results.map((r, i) => (
                   <button key={r.id} className={`palette-item ${i === 0 ? 'sel' : ''}`} onClick={() => { onRoute(r.id); setPalette(false); setQ(''); }}>

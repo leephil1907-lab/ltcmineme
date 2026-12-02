@@ -46,15 +46,15 @@ export const PRIMARY_NAV: NavItem[] = [
   { href: '/how-it-works', label: 'How it works', icon: <Layers size={14} /> },
   { href: '/mining-plans', label: 'Plans', icon: <Cpu size={14} /> },
   { href: '/mining', label: 'Mining', icon: <Pickaxe size={14} /> },
-  { href: '/pricing', label: 'Fees', icon: <Gauge size={14} /> },
+  { href: '/pricing', label: 'Pricing', icon: <Gauge size={14} /> },
   { href: '/calculator', label: 'Calculator', icon: <CalcIcon size={14} /> },
-  { href: '/transparency', label: 'Transparency', icon: <Activity size={14} /> },
+  { href: '/transparency', label: 'Live network', icon: <Activity size={14} /> },
 ];
 
 export const SECONDARY_NAV: NavItem[] = [
-  { href: '/infrastructure', label: 'Infrastructure', icon: <ServerCog size={15} />, blurb: 'Data feeds, services and request path.' },
-  { href: '/security', label: 'Security', icon: <ShieldCheck size={15} />, blurb: 'Access control, ledger integrity, boundaries.' },
-  { href: '/about', label: 'About', icon: <BookOpen size={15} />, blurb: 'What SilverHash is and what it refuses to do.' },
+  { href: '/infrastructure', label: 'Infrastructure', icon: <ServerCog size={15} />, blurb: 'How our mining service is built.' },
+  { href: '/security', label: 'Security', icon: <ShieldCheck size={15} />, blurb: 'How we protect your account and records.' },
+  { href: '/about', label: 'About', icon: <BookOpen size={15} />, blurb: 'Our approach to Litecoin mining.' },
   { href: '/legal', label: 'Legal & policies', icon: <Lock size={15} />, blurb: 'Published policies and current status.' },
   { href: '/support', label: 'Support', icon: <LifeBuoy size={15} />, blurb: 'How to get help today.' },
 ];
@@ -187,12 +187,12 @@ function StatusStrip() {
 
   const tone = waiting ? 'wait' : error || stale ? 'warn' : '';
   const message = waiting
-    ? 'Connecting to public data feeds…'
+    ? 'Loading Litecoin market data…'
     : error
-      ? 'A data feed is erroring — affected figures show their real error state'
+      ? 'Some Litecoin data is temporarily unavailable'
       : stale
-        ? 'Serving cached feed values — shown with their real age'
-        : 'Live data feeds operational';
+        ? 'Showing the latest available market data'
+        : 'Litecoin market data is up to date';
 
   return (
     <div className="sh-status" role="status" aria-live="polite">
@@ -209,7 +209,7 @@ function StatusStrip() {
         )}
         <span className="sh-status-right">
           <Radio size={11} aria-hidden="true" />
-          <a href="/transparency">data provenance</a>
+          <a href="/transparency">Data sources</a>
         </span>
       </div>
     </div>
@@ -391,9 +391,7 @@ function Footer() {
             <BrandWordmark />
           </MLink>
           <p>
-            Hosted Litecoin mining built on real data: live network telemetry, a transparent
-            estimate model and an append-only double-entry ledger. Capacity, payments and
-            payouts activate only when verified providers connect.
+            A clearer way to explore Litecoin mining. Follow live network data, understand potential rewards and manage your account in one place.
           </p>
           <div className="sh-foot-pills">
             <StatusPill tone="operational" label="Data feeds" />
@@ -407,16 +405,16 @@ function Footer() {
           <MLink to="/how-it-works">How it works</MLink>
           <MLink to="/mining-plans">Mining plans</MLink>
           <MLink to="/mining">Mining operations</MLink>
-          <MLink to="/pricing">Fees &amp; loyalty</MLink>
+          <MLink to="/pricing">Pricing</MLink>
           <MLink to="/calculator">Earnings calculator</MLink>
           <MLink to="/infrastructure">Infrastructure</MLink>
           <MLink to="/security">Security</MLink>
         </div>
 
         <div className="sh-foot-col">
-          <h4>Verify</h4>
-          <MLink to="/transparency">Transparency center</MLink>
-          <MLink to="/app/proof">Ledger &amp; proof</MLink>
+          <h4>Explore</h4>
+          <MLink to="/transparency">Live network data</MLink>
+          <MLink to="/app/proof">Mining records</MLink>
           <MLink to="/app/achievements">Rewards policy</MLink>
           <MLink to="/about">About SilverHash</MLink>
           <MLink to="/support">Support</MLink>

@@ -4,13 +4,14 @@ import type { ReactNode } from 'react';
 import {
   Activity, ArrowRight, Blocks, Cpu, DatabaseZap, Gauge, LineChart, Radio, ShieldCheck, Wallet,
 } from 'lucide-react';
-import { useChainStats, useLtcMarket, usePriceHistory } from '../../engine/live';
+import { useChainStats, useLtcMarket } from '../../engine/live';
 import { formatUsd, formatUsdCompact, formatCompact, formatSignedPct, formatInt } from '../../engine/calculator';
 import { formatHashrate, networkHashrateFromDifficulty } from '../../engine/economy';
 import {
   Fact, Feature, MLink, RiskNotice, SectionHead, StatTile, StatusPill, usePageMeta,
 } from '../../components/marketing';
-import { FlowRail, Sparkline } from '../../components/diagrams';
+import { FlowRail } from '../../components/diagrams';
+import MiningIllustration from '../../components/MiningIllustration';
 
 const STATUS_ROWS: { component: string; status: ReactNode }[] = [
   { component: 'Live network feeds (Blockchair, CoinPaprika)', status: <StatusPill tone="operational" /> },
@@ -24,18 +25,16 @@ const STATUS_ROWS: { component: string; status: ReactNode }[] = [
 
 export default function Home() {
   usePageMeta(
-    'Mining you can audit, not just believe',
-    'SilverHash runs hosted Litecoin mining on public chain telemetry, a transparent estimate model and an append-only ledger. Capacity and payouts activate only when verified providers connect.',
+    'Litecoin mining, made clear.',
+    'Explore Litecoin mining, compare plans, understand estimated rewards and follow live network data with SilverHash.',
   );
 
   const market = useLtcMarket();
   const chain = useChainStats();
-  const history = usePriceHistory(7);
 
   const price = market.data;
   const diff = chain.data?.difficulty;
   const netHash = chain.data?.networkHashrateHs ?? (diff && diff > 0 ? networkHashrateFromDifficulty(diff) : null);
-  const series = history.data?.map(p => p.usd) ?? [];
   const change = price ? price.changePct24h : 0;
 
   return (
@@ -45,19 +44,16 @@ export default function Home() {
         <div className="sh-wrap">
           <div className="sh-hero-grid">
             <div>
-              <span className="sh-eyebrow">Hosted Litecoin mining</span>
+              <span className="sh-eyebrow">A clearer way to explore Litecoin mining</span>
               <h1 className="sh-h1">
-                Mining you can <em>audit</em>, not just believe
+                Your path into <em>Litecoin mining</em>
               </h1>
               <p className="sh-lede">
-                SilverHash publishes the live network telemetry and the day-by-day estimate model
-                the platform actually runs on. Public chain and market feeds, a transparent model
-                and an append-only ledger — with capacity and payouts that switch on only when a
-                verified provider connects.
+                Understand how hosted mining works, compare the numbers before you commit, and keep your account activity in one place. SilverHash brings the Litecoin network, clear estimates and account tools together.
               </p>
               <div className="sh-hero-cta">
                 <a className="btn primary" href="#/signup">Create an account <ArrowRight size={15} /></a>
-                <MLink to="/calculator" className="btn secondary">Open the calculator</MLink>
+                <MLink to="/calculator" className="btn secondary">Estimate potential rewards</MLink>
               </div>
               <p className="sh-hero-note">
                 Estimates only. Mining rewards are variable and not guaranteed — nothing here is a
@@ -65,66 +61,7 @@ export default function Home() {
               </p>
             </div>
 
-            <div className="sh-live">
-              <div className="sh-live-head">
-                <span className="dot live" style={{ width: 7, height: 7 }} aria-hidden="true" />
-                Litecoin · live network
-                <span className="spacer" />
-                <span style={{ textTransform: 'none', letterSpacing: 0, color: 'var(--sh-silver-500)' }}>
-                  {price ? price.source : 'connecting…'}
-                </span>
-              </div>
-              <div className="sh-live-body">
-                <div>
-                  <div className="sh-live-price">
-                    <b>{price ? formatUsd(price.priceUsd) : '—'}</b>
-                    {price && (
-                      <span className={`sh-delta ${change > 0.05 ? 'up' : change < -0.05 ? 'down' : 'flat'}`}>
-                        {formatSignedPct(change)}
-                      </span>
-                    )}
-                  </div>
-                  <p className="sh-live-sub">
-                    {price?.marketCapUsd
-                      ? `${formatUsdCompact(price.marketCapUsd)} market cap · 24h`
-                      : 'market price · 24h change'}
-                  </p>
-                </div>
-
-                {series.length > 1 ? (
-                  <Sparkline points={history.data ?? []} height={92} label="Litecoin price, last 7 days" />
-                ) : (
-                  <div className="sh-spark" style={{ height: 92, display: 'grid', placeItems: 'center' }}>
-                    <span className="sh-small">{history.status === 'error' ? 'Price history unavailable' : 'Loading 7-day history…'}</span>
-                  </div>
-                )}
-
-                <div className="sh-live-rows">
-                  <div className="sh-live-row">
-                    <span className="k"><Gauge size={13} />Network difficulty</span>
-                    <span className="v cyan" title={diff ? diff.toLocaleString('en-US') : undefined}>
-                      {diff ? formatCompact(diff) : chain.status === 'error' ? 'feed error' : '—'}
-                    </span>
-                  </div>
-                  <div className="sh-live-row">
-                    <span className="k"><Radio size={13} />Implied network hashrate</span>
-                    <span className="v cyan">{netHash ? formatHashrate(netHash) : '—'}</span>
-                  </div>
-                  <div className="sh-live-row">
-                    <span className="k"><Blocks size={13} />Latest block</span>
-                    <span className="v">{chain.data ? `#${formatInt(chain.data.blockHeight)}` : '—'}</span>
-                  </div>
-                  <div className="sh-live-row">
-                    <span className="k"><Cpu size={13} />Your allocation</span>
-                    <span className="v dim">Not connected</span>
-                  </div>
-                </div>
-              </div>
-              <div className="sh-live-foot">
-                Live values above are fetched by your browser from public APIs. The pending row is a
-                real account state, not a demo placeholder.
-              </div>
-            </div>
+            <MiningIllustration price={price ? formatUsd(price.priceUsd) : 'Loading'} change={price ? formatSignedPct(change) : 'Live market'} hashrate={netHash ? formatHashrate(netHash) : 'Updating'} />>
           </div>
         </div>
       </section>
@@ -233,13 +170,13 @@ export default function Home() {
             <div>
               <SectionHead
                 eyebrow="Honest status"
-                title="What runs today — and what doesn't"
-                desc="Published state of every component, updated as gates clear."
+                title="What you can use today"
+                desc="A clear view of what is available now and what is still being prepared."
               />
               <div className="sh-table-wrap">
                 <table className="sh-table">
                   <thead>
-                    <tr><th>Component</th><th>Status</th></tr>
+                    <tr><th>Service</th><th>Availability</th></tr>
                   </thead>
                   <tbody>
                     {STATUS_ROWS.map(r => (
@@ -288,7 +225,7 @@ export default function Home() {
         <div className="sh-wrap">
           <div className="sh-cta">
             <span className="sh-eyebrow" style={{ marginBottom: 0 }}>Start here</span>
-            <h2 className="sh-h2">An account now, capacity when it is real</h2>
+            <h2 className="sh-h2">Start with the facts. Choose when you are ready.</h2>
             <p>
               Create an account to get a private console with live telemetry, the ledger and the
               estimate tools. When verified capacity is published it appears there first — never
