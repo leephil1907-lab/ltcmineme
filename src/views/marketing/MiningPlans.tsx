@@ -11,7 +11,7 @@ import { FlowRail } from '../../components/diagrams';
 
 /** Fields a published plan will carry — labels only, never fabricated values. */
 const PLAN_ANATOMY = [
-  { icon: <Tag size={15} />, title: 'Contract name', desc: 'The name and level of the mining plan.' },
+  { icon: <Tag size={15} />, title: 'Plan name', desc: 'The name and level of the mining plan.' },
   { icon: <Cpu size={15} />, title: 'Hashrate', desc: 'The mining power assigned to your plan.' },
   { icon: <Timer size={15} />, title: 'Term', desc: 'How long your plan runs.' },
   { icon: <Receipt size={15} />, title: 'Plan price', desc: 'The upfront price, shown before checkout.' },
@@ -22,7 +22,7 @@ const PLAN_ANATOMY = [
 export default function MiningPlans() {
   usePageMeta(
     'Mining plans',
-    'Find a mining plan that fits your goals. SilverHash lists only available mining contracts, with prices and terms shown before purchase.',
+    'Find a mining plan that fits your goals. SilverHash lists only confirmed mining plans, with prices and terms shown before purchase.',
   );
 
   const offers = useFeed('offers.v1', fetchOffers, 300_000);
@@ -36,7 +36,7 @@ export default function MiningPlans() {
       <section className="sh-page-hero">
         <div className="sh-wrap">
           <span className="sh-eyebrow">Mining plans</span>
-          <h1 className="sh-h1">Available plans, or nothing at all</h1>
+          <h1 className="sh-h1">Explore Litecoin mining plans</h1>
           <p className="sh-lede">
             Browse the plans currently available. Each listing will show its mining power, duration, price and maintenance cost before you make a decision.
           </p>
@@ -90,7 +90,7 @@ export default function MiningPlans() {
             <>
               <SectionHead
                 eyebrow="Available now"
-                title={`${list.length} published contract${list.length === 1 ? '' : 's'}`}
+                title={`${list.length} available plan${list.length === 1 ? '' : 's'}`}
                 desc="Prices are in USD. Maintenance is billed per GH/s per day against the plan's published rate."
               />
               <div className="sh-plan-grid">
@@ -108,7 +108,7 @@ export default function MiningPlans() {
                         <div className="sh-plan-row"><span className="k">Term</span><span className="v">{o.duration_days} days</span></div>
                       )}
                       {o.price_usd !== null && (
-                        <div className="sh-plan-row"><span className="k">Contract price</span><span className="v">{formatUsd(o.price_usd)}</span></div>
+                        <div className="sh-plan-row"><span className="k">Plan price</span><span className="v">{formatUsd(o.price_usd)}</span></div>
                       )}
                       {o.maintenance_per_gh_day_usd !== null && (
                         <div className="sh-plan-row"><span className="k">Maintenance</span><span className="v">${o.maintenance_per_gh_day_usd.toFixed(4)}/GH/day</span></div>
@@ -127,8 +127,7 @@ export default function MiningPlans() {
                       )}
                     </div>
                     <RiskNotice>
-                      Purchase flow is not enabled yet. Estimated earnings are model projections —
-                      never a payout promise.
+                      Purchases are not available yet. Reward figures are estimates and are never guaranteed payouts.
                     </RiskNotice>
                     <a className="btn secondary block" href="#/signup">Notify me when purchasable</a>
                   </article>
@@ -177,7 +176,7 @@ export default function MiningPlans() {
           <SectionHead
             eyebrow="Before you compare"
             title="Two cost components, published up front"
-            desc="How contracts cost money is defined by published policy, not by the plan card alone."
+            desc="Every plan will show its full price and ongoing costs before checkout."
             action={<MLink to="/pricing" className="btn secondary">Full fee schedule <ArrowRight size={14} /></MLink>}
           />
           <div className="sh-grid c2">
@@ -186,15 +185,15 @@ export default function MiningPlans() {
               <div className="sh-panel-body">
                 <p className="sh-small" style={{ margin: 0 }}>
                   A one-time price for the allocated hashrate share over the contract term, set per
-                  plan by the operator and shown on the card before purchase.
+                  shown on the card before purchase.
                 </p>
               </div>
             </div>
             <div className="sh-panel">
-              <div className="sh-panel-head"><Shuffle size={13} /> Maintenance fee</div>
+              <div className="sh-panel-head"><Shuffle size={13} /> Daily maintenance</div>
               <div className="sh-panel-body">
                 <p className="sh-small" style={{ margin: 0 }}>
-                  A recurring fee per GH/s per day covering hosting, power and operations, charged
+                  A daily charge per GH/s that covers hosting and electricity, charged
                   against the plan&apos;s published rate. Loyalty discounts reduce it.
                 </p>
               </div>
@@ -207,7 +206,7 @@ export default function MiningPlans() {
                 { icon: <Tag size={16} />, title: 'Plan available', sub: 'A plan is listed', tone: 'pending' },
                 { icon: <Receipt size={16} />, title: 'Terms shown', sub: 'Price, term, maintenance', tone: 'pending' },
                 { icon: <Cpu size={16} />, title: 'Mining power assigned', sub: 'Reserved for the term', tone: 'pending' },
-                { icon: <Info size={16} />, title: 'Rewards reported', sub: 'Actual rewards in the ledger', tone: 'pending' },
+                { icon: <Info size={16} />, title: 'Rewards reported', sub: 'Your rewards history', tone: 'pending' },
               ]}
               caption="Every stage here depends on a verified capacity provider. None is active today."
             />
