@@ -22,23 +22,23 @@ import SettingsView from './views/Settings';
 
 interface NavItem { id: AppRoute; label: string; icon: typeof Gauge; caption: string; }
 const NAV: { group: string; items: NavItem[] }[] = [
-  { group: 'Mining', items: [
+  { group: 'Explore Litecoin', items: [
     { id: 'command', label: 'Overview', icon: Gauge, caption: 'Your mining account at a glance' },
-    { id: 'observatory', label: 'Litecoin network', icon: Radio, caption: 'Live network activity' },
-    { id: 'facilities', label: 'Mining facilities', icon: Globe2, caption: 'Explore mining locations' },
+    { id: 'observatory', label: 'Live Litecoin data', icon: Radio, caption: 'Prices and network activity' },
+    { id: 'facilities', label: 'Mining locations', icon: Globe2, caption: 'Where mining takes place' },
   ]},
-  { group: 'Your plan', items: [
-    { id: 'intelligence', label: 'Earnings overview', icon: LineChart, caption: 'Explore potential rewards' },
-    { id: 'strategy', label: 'Earnings planner', icon: Beaker, caption: 'Compare possible outcomes' },
-    { id: 'marketplace', label: 'Marketplace', icon: Store, caption: 'Build an allocation' },
+  { group: 'Mining & rewards', items: [
+    { id: 'intelligence', label: 'Reward estimates', icon: LineChart, caption: 'See what your setup could earn' },
+    { id: 'strategy', label: 'Plan your earnings', icon: Beaker, caption: 'Compare different approaches' },
+    { id: 'marketplace', label: 'Mining plans', icon: Store, caption: 'Browse available plans' },
   ]},
-  { group: 'Your money', items: [
-    { id: 'portfolio', label: 'Portfolio', icon: PieChart, caption: 'Allocation & performance' },
+  { group: 'Wallet & activity', items: [
+    { id: 'portfolio', label: 'My mining', icon: PieChart, caption: 'Your plans and performance' },
     { id: 'wallet', label: 'Wallet', icon: Wallet, caption: 'Balances & statements' },
-    { id: 'proof', label: 'Mining records', icon: ShieldCheck, caption: 'Your activity and records' },
+    { id: 'proof', label: 'Mining history', icon: ShieldCheck, caption: 'Your verified mining records' },
   ]},
-  { group: 'Account', items: [
-    { id: 'achievements', label: 'Rewards', icon: Award, caption: 'Milestones & loyalty' },
+  { group: 'Your account', items: [
+    { id: 'achievements', label: 'Loyalty rewards', icon: Award, caption: 'Your benefits and milestones' },
     { id: 'alerts', label: 'Alerts', icon: Bell, caption: 'Notification rules' },
     { id: 'settings', label: 'Settings', icon: Settings, caption: 'Preferences' },
   ]},
@@ -115,7 +115,7 @@ export default function Workspace({ route, onRoute, onSite, user, notice, onNoti
       <aside className={`sidebar ${collapsed ? 'collapsed' : ''} ${drawer ? 'open' : ''}`}>
         <div className="brand">
           <span className="brand-mark">Ł</span>
-          {!collapsed && <span className="brand-word grow">SILVER<span>HASH</span><small>Litecoin account</small></span>}
+          {!collapsed && <span className="brand-word grow">SILVER<span>HASH</span><small>Your Litecoin account</small></span>}
           <button className="icon-btn" style={{ padding: 6, border: 0, background: 'transparent' }}
             onClick={() => (window.innerWidth <= 980 ? setDrawer(false) : setCollapsed(!collapsed))}
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
@@ -140,8 +140,8 @@ export default function Workspace({ route, onRoute, onSite, user, notice, onNoti
         <div className="sidebar-foot">
           {!collapsed && (
             <div className="integration-card">
-              <b><span className="led" /> Some services are not connected yet</b>
-              <small>Some mining and payment services are still being connected. We show live network information and your actual account records.</small>
+              <b><span className="led" /> Service availability</b>
+              <small>Live Litecoin information is available. Mining plans and payment services are being prepared.</small>
             </div>
           )}
           <button className="nav-item" onClick={onSite}><Globe2 size={16} />{!collapsed && <span className="nav-label">Public site</span>}</button>
@@ -156,7 +156,7 @@ export default function Workspace({ route, onRoute, onSite, user, notice, onNoti
             <h1>{TITLES[route]}</h1>
           </div>
           <button className="search-btn" onClick={() => setPalette(true)}>
-            <Search size={15} /><span className="search-text">Search your account…</span><span className="kbd">⌘K</span>
+            <Search size={15} /><span className="search-text">Search pages and settings…</span><span className="kbd">⌘K</span>
           </button>
           <div className="notif-wrap">
             <button className="icon-btn" onClick={() => setNotif(v => !v)} aria-label="Notifications"><Bell size={17} /></button>
@@ -165,7 +165,7 @@ export default function Workspace({ route, onRoute, onSite, user, notice, onNoti
                 <motion.div className="notif-panel glass" initial={{ opacity: 0, y: 8, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6, scale: 0.98 }} transition={{ duration: 0.16 }}>
                   <header>Activity</header>
                   <div className="notif-item">
-                    <div className="grow"><b>No activity</b><p>Alert delivery requires connected providers (email/Telegram) — nothing fires until delivery is real. The rule catalog is published in the Alerts view, and live data feeds are checked continuously; any feed issue surfaces in Settings with its real status.</p></div>
+                    <div className="grow"><b>No new notifications</b><p>Updates about your account, mining plans and rewards will appear here.</p></div>
                   </div>
                 </motion.div>
               )}
