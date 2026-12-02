@@ -49,6 +49,18 @@ test("with no node, deposits are closed and no address is invented", async () =>
   assert.deepEqual(overview.deposits, []);
 });
 
+test("addresses stay unavailable when automatic watcher is disabled", async () => {
+  const db = createMemoryDb();
+  const node = nodeStub();
+  const intake = new DepositIntake({ db, rpc: node.rpc, nodeConfigured: () => true, watcherEnabled: false });
+  const availability = intake.availability();
+  assert.equal(availability.open, false);
+  assert.equal(availability.reason, "deposit_watcher_not_configured");
+  assert.match(availability.message, /Deposits open shortly/);
+  await assert.rejects(intake.ensureAddress(USER), (err) => err.code === "deposits_not_open");
+  assert.equal(node.state.newAddressCalls, 0);
+});
+
 test("the node issues one address per customer, and it is reused", async () => {
   const db = createMemoryDb();
   const node = nodeStub({ addresses: [ADDRESS, "LdP8Qox1VAhCzLJNqrr74YovaWYyNBUWvL"] });
