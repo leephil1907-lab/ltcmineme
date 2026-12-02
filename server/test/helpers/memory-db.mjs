@@ -104,6 +104,9 @@ export function createMemoryDb({ wallets = [] } = {}) {
         .filter((p) => p.user_id === userId && new Date(p.created_at).getTime() >= since)
         .map((p) => ({ id: p.id, amount_ltc: p.amount_ltc, status: p.status, created_at: p.created_at }));
     },
+    async listBroadcastingPayouts(limit = 250) {
+      return [...payouts.values()].filter((p) => p.status === "broadcasting" && p.txid).slice(0, limit).map((p) => ({ ...p }));
+    },
     async listPayoutsForUser(userId, limit = 25) {
       return [...payouts.values()]
         .filter((p) => p.user_id === userId)
