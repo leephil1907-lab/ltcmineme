@@ -14,7 +14,7 @@ export default function StrategyLab() {
   const [hashrateGH, setHashrateGH] = useState(0);
   const [costUsd, setCostUsd] = useState(0);
   const [uptimePct, setUptimePct] = useState(97.5);
-  const [horizon, setHorizon] = useState(180);
+  const [horizon, setMining period] = useState(180);
   const [scenario, setScenario] = useState<Scenario>('base');
   const [reinvestPerGH, setReinvest] = useState(50);
   const [priceOverride, setPriceOverride] = useState<number | null>(null);
@@ -53,26 +53,26 @@ export default function StrategyLab() {
   return (
     <div className="split" style={{ gridTemplateColumns: 'minmax(300px, 380px) 1fr' }}>
       <div className="stack">
-        <Panel title="Your position" sub="Enter what you actually hold — nothing is pre-filled from invented accounts"
+        <Panel title="Your mining details" sub="Add your mining power and costs to compare possible outcomes."
           action={<Beaker size={15} className="muted" />}>
           <div className="assume-grid">
-            <Slider label="Current hashrate" value={hashrateGH} min={0} max={2000} step={5}
+            <Slider label="Mining power" value={hashrateGH} min={0} max={2000} step={5}
               onChange={setHashrateGH} format={v => `${formatNumber(v, 0)} GH/s`} />
-            <Slider label="Total contract cost" value={costUsd} min={0} max={200000} step={250}
+            <Slider label="Total plan cost" value={costUsd} min={0} max={200000} step={250}
               onChange={setCostUsd} format={v => formatUsd(v)} />
-            <Slider label="Measured uptime" value={uptimePct} min={50} max={100} step={0.5}
+            <Slider label="Expected uptime" value={uptimePct} min={50} max={100} step={0.5}
               onChange={setUptimePct} format={v => `${v.toFixed(1)}%`} />
             <Slider label="Horizon" value={horizon} min={30} max={365} step={15}
               onChange={setHorizon} format={v => `${v} days`} />
-            <Slider label="Reinvestment price (compound)" value={reinvestPerGH} min={10} max={200} step={1}
+            <Slider label="Reinvestment cost" value={reinvestPerGH} min={10} max={200} step={1}
               onChange={setReinvest} format={v => `$${v} / GH`} />
           </div>
         </Panel>
 
-        <Panel title="Network inputs" sub="Live by default — override to stress-test">
+        <Panel title="Litecoin market conditions" sub="Live data by default. Adjust values to explore alternatives.">
           <div className="stack" style={{ gap: 12 }}>
             <div>
-              <span className="slider-label" style={{ display: 'block', marginBottom: 8 }}>Market scenario</span>
+              <span className="slider-label" style={{ display: 'block', marginBottom: 8 }}>Market outlook</span>
               <Tabs items={[{ id: 'bull', label: 'Bull' }, { id: 'base', label: 'Base' }, { id: 'bear', label: 'Bear' }]}
                 value={scenario} onChange={setScenario} />
             </div>
@@ -108,10 +108,10 @@ export default function StrategyLab() {
 
       <div className="stack">
         {!results ? (
-          <Panel title="Strategy comparison" sub="Withdraw · Compound · Expand · Extend · Diversify"
+          <Panel title="Compare your options" sub="Withdraw · Compound · Expand · Extend · Diversify"
             action={<Badge tone="warn">awaiting inputs</Badge>}>
             <EmptyState
-              title="Enter your position to compare strategies"
+              title="Add your mining details to compare different approaches"
               desc="Set your hashrate (and cost/uptime if you hold contracts). Price and difficulty load from the live feeds. The lab then projects five reward-handling strategies side by side under identical market assumptions — the only difference between them is what you do with the rewards."
             />
           </Panel>

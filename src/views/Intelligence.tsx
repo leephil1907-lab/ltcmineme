@@ -71,10 +71,10 @@ export default function Intelligence() {
   return (
     <div className="split" style={{ gridTemplateColumns: 'minmax(320px, 420px) 1fr' }}>
       <div className="stack">
-        <Panel title="Your inputs" sub="Costs and capacity are yours to state — the model never invents them"
+        <Panel title="Your mining details" sub="Enter your mining power and running costs to explore potential rewards."
           action={<BrainCircuit size={15} className="muted" />}>
           <div className="assume-grid">
-            <Slider label="Your hashrate" value={a.hashrateHs / 1e9} min={0} max={2000} step={1}
+            <Slider label="Mining power" value={a.hashrateHs / 1e9} min={0} max={2000} step={1}
               onChange={v => set({ hashrateHs: v * 1e9 })} format={v => `${formatNumber(v, 0)} GH/s`} />
             <NumberField label="LTC price" value={a.ltcPriceUsd} suffix="USD"
               onChange={v => { priceTouched.current = true; set({ ltcPriceUsd: v }); }}
@@ -98,18 +98,18 @@ export default function Intelligence() {
               </>} />
             <Slider label="Expected uptime" value={a.uptimePct} min={50} max={100} step={0.5}
               onChange={v => set({ uptimePct: v })} format={v => formatPct(v)} />
-            <NumberField label="Maintenance fee" value={a.maintenanceUsdPerDay} suffix="USD / day"
+            <NumberField label="Daily maintenance" value={a.maintenanceUsdPerDay} suffix="USD / day"
               onChange={v => set({ maintenanceUsdPerDay: v })} />
             <Slider label="Electricity price" value={a.electricityUsdPerKwh} min={0} max={0.5} step={0.005}
               onChange={v => set({ electricityUsdPerKwh: v })} format={v => `$${v.toFixed(3)} / kWh`} />
-            <NumberField label="Equipment power draw" value={a.powerWatts} suffix="watts"
+            <NumberField label="Electricity usage" value={a.powerWatts} suffix="watts"
               onChange={v => set({ powerWatts: v })} />
-            <Slider label="Horizon" value={a.durationDays} min={7} max={730} step={1}
+            <Slider label="Mining period" value={a.durationDays} min={7} max={730} step={1}
               onChange={v => set({ durationDays: v })} format={v => `${v} days`} />
           </div>
         </Panel>
 
-        <Panel title="Market scenario" sub="Difficulty ramp and price factor — disclosed, symmetric">
+        <Panel title="Market outlook" sub="Explore how changing market conditions could affect rewards.">
           <Tabs items={[{ id: 'bull', label: 'Bull' }, { id: 'base', label: 'Base' }, { id: 'bear', label: 'Bear' }]}
             value={scenario} onChange={setScenario} />
           <p className="methodology mt-16" style={{ fontSize: 12.2, margin: '14px 0 0' }}>{SCENARIOS[scenario].label}</p>
@@ -117,15 +117,15 @@ export default function Intelligence() {
       </div>
 
       <div className="stack">
-        <Panel title="Term projection" sub={ready ? `${formatNumber(a.durationDays, 0)}-day horizon · ${scenario} scenario` : 'Awaiting inputs'}
-          action={<PreviewTag>Model estimate — not a payout</PreviewTag>}>
+        <Panel title="Estimated rewards" sub={ready ? `${formatNumber(a.durationDays, 0)}-day horizon · ${scenario} scenario` : 'Awaiting inputs'}
+          action={<PreviewTag>Estimate only</PreviewTag>}>
           {!ready && (
             <div className="empty-state">
-              <strong>Enter your position to model it</strong>
+              <strong>Add your mining details to see an estimate</strong>
               <p>
                 Set your hashrate above. Price and difficulty load automatically from the live feeds
                 {market.data || chain.data ? '' : ' (currently connecting)'}; every other input is yours.
-                The model computes day-by-day with a difficulty ramp — it does not extrapolate a straight line.
+                Your estimate updates as you change the inputs.
               </p>
             </div>
           )}

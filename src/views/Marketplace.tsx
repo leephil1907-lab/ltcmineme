@@ -31,7 +31,7 @@ export default function Marketplace() {
     <div className="stack">
       <div className="row wrap" style={{ justifyContent: 'space-between' }}>
         <p className="section-desc" style={{ margin: 0, maxWidth: '76ch' }}>
-          Contract inventory is operator-configured against real mining capacity. This marketplace lists
+          Available mining plans is published against real mining capacity. This marketplace lists
           <b> only plans that exist</b> — priced, staffed and verified. It does not render sample pricing,
           placeholder tiers or synthetic availability.
         </p>
@@ -41,7 +41,7 @@ export default function Marketplace() {
         </span>
       </div>
 
-      <Panel title="Market context" sub="Live LTC conditions any contract decision should be priced against"
+      <Panel title="Litecoin market today" sub="Live LTC conditions any contract decision should be priced against"
         action={<Badge tone="good">live</Badge>}>
         {m ? (
           <div className="row wrap" style={{ gap: 26 }}>
@@ -62,19 +62,19 @@ export default function Marketplace() {
         action={cfg ? <Badge tone={inventory.status === 'live' ? 'good' : 'warn'}>{inventory.status}</Badge> : <Badge tone="bad">not configured</Badge>}>
         {!cfg ? (
           <EmptyState
-            title="No contract inventory published"
+            title="No mining plans available yet"
             desc={
               <>
                 This deployment has no platform database configured, so no plans can exist — and none are shown.
                 The database is live on configured deployments: published inventory appears here the moment
-                operators add real plans — with real pricing, real equipment details, real availability counts
+                SilverHashs add real plans — with real pricing, real equipment details, real availability counts
                 and a side-by-side comparison engine. Until then the honest listing is: <b>zero contracts available</b>.
               </>
             }
           />
         ) : inventory.status === 'error' && !inventory.data ? (
           <EmptyState
-            title="Inventory feed failed"
+            title="Plans could not be loaded"
             desc={`${inventory.error ?? 'request failed'} — the marketplace shows an error rather than stale or invented listings.`}
             action={<button className="btn ghost sm" onClick={inventory.reload}>Retry</button>}
           />
@@ -113,7 +113,7 @@ export default function Marketplace() {
           </div>
           <div className="row mt-16" style={{ gap: 8 }}>
             <PackageSearch size={15} className="muted" />
-            <span className="muted" style={{ fontSize: 11.8 }}>PackageSearch · awaiting operator inventory</span>
+            <span className="muted" style={{ fontSize: 11.8 }}>PackageSearch · Waiting for available plans</span>
           </div>
         </Panel>
       </div>

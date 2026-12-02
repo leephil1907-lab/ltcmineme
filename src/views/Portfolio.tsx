@@ -6,27 +6,27 @@ export default function Portfolio() {
     <div className="stack">
       <div className="row wrap" style={{ justifyContent: 'space-between' }}>
         <p className="section-desc" style={{ margin: 0, maxWidth: '76ch' }}>
-          The portfolio manager aggregates <b>your real contracts</b> from the ledger. No contracts have been
+          Your mining overview brings together <b>your active plans and rewards</b>. No plans have been
           purchased yet, so the true figures are below — zeros, not samples.
         </p>
-        <Badge tone="warn">no contracts held</Badge>
+        <Badge tone="warn">No active plans</Badge>
       </div>
 
       <div className="grid-4">
-        <div className="stat-card"><div className="stat-top"><span className="stat-label">Contracts held</span></div>
+        <div className="stat-card"><div className="stat-top"><span className="stat-label">Active plans</span></div>
           <strong className="stat-value num">0</strong><div className="stat-bottom"><span className="stat-detail">measured, not sampled</span></div></div>
         <div className="stat-card"><div className="stat-top"><span className="stat-label">Allocated hashrate</span></div>
-          <strong className="stat-value num">0 H/s</strong><div className="stat-bottom"><span className="stat-detail">no pool connected</span></div></div>
+          <strong className="stat-value num">0 H/s</strong><div className="stat-bottom"><span className="stat-detail">Mining not started</span></div></div>
         <div className="stat-card"><div className="stat-top"><span className="stat-label">Capital deployed</span></div>
-          <strong className="stat-value num">$0.00</strong><div className="stat-bottom"><span className="stat-detail">no contracts purchased</span></div></div>
+          <strong className="stat-value num">$0.00</strong><div className="stat-bottom"><span className="stat-detail">No plans purchased</span></div></div>
         <div className="stat-card"><div className="stat-top"><span className="stat-label">Projected daily LTC</span></div>
           <strong className="stat-value num">—</strong><div className="stat-bottom"><span className="stat-detail">needs live pool data</span></div></div>
       </div>
 
-      <Panel title="Allocation & performance" sub="What this page shows once you hold contracts" action={<PieChart size={15} className="muted" />}>
+      <Panel title="Your mining performance" sub="What this page shows once you hold contracts" action={<PieChart size={15} className="muted" />}>
         <EmptyState
-          title="No contracts held"
-          desc="When inventory and accounts go live, this page renders your actual allocation: hashrate distribution across contracts, diversification by facility and tier, health and efficiency rankings, an expiration calendar with renewal windows, growth history from ledger-confirmed rewards, and reinvestment tracking. Every number traces to a ledger entry."
+          title="No active plans yet"
+          desc="When you activate a mining plan, this page will show its mining power, progress, reward history and renewal date. All figures will come from your account activity."
         />
         <div className="hr" />
         <KeyValue k="Allocation visualisation" v={<span className="muted">ready — awaits contract data</span>} />
@@ -53,10 +53,10 @@ export default function Portfolio() {
         </div>
       </Panel>
 
-      <Panel title="Position planning, today" sub="Model a hypothetical allocation without buying anything">
+      <Panel title="Plan ahead" sub="Model a hypothetical allocation without buying anything">
         <div className="row wrap" style={{ gap: 10 }}>
-          <a className="btn ghost sm" href="#/app/strategy"><TrendingUp size={13} /> Open Strategy Lab</a>
-          <a className="btn ghost sm" href="#/app/intelligence">Open Intelligence Engine</a>
+          <a className="btn ghost sm" href="#/app/strategy"><TrendingUp size={13} /> Compare earnings options</a>
+          <a className="btn ghost sm" href="#/app/intelligence">Estimate potential rewards</a>
           <span className="muted" style={{ fontSize: 11.8 }}>Both run on your inputs and live network data — no account required.</span>
         </div>
       </Panel>
