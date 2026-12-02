@@ -136,6 +136,26 @@ export function createSupabaseDb({ url = null, serviceKey = null, timeoutMs = 12
       return Array.isArray(rows) ? rows : [];
     },
 
+    async listPayoutsForAdmin(limit = 100) {
+      const rows = await request(
+        `/payouts?status=in.(requested,approved,broadcasting)&select=id,user_id,destination_address,amount_ltc,fee_ltc,status,txid,created_at,updated_at&order=created_at.asc&limit=${Number(limit) || 100}`
+      );
+      return Array.isArray(rows) ? rows : [];
+    },
+
+    async getPayout(id) {
+      return first(await request(`/payouts?id=eq.${encode(id)}&select=*&limit=1`));
+    },
+
+    /** Atomic claim: only one admin request can move a payout out of requested. */
+    async claimPayout(id, actorUserId) {
+      return first(await request(`/payouts?id=eq.${encode(id)}&status=eq.requested`, {
+        method: "PATCH",
+        body: { status: "approved", reviewed_by: actorUserId, reviewed_at: new Date().toISOString(), updated_at: new Date().toISOString() },
+        prefer: "return=representation"
+      }));
+    },
+
     async listBroadcastingPayouts(limit = 250) {
       const rows = await request(
         `/payouts?status=eq.broadcasting&txid=not.is.null&select=id,user_id,amount_ltc,txid,status&order=updated_at.asc&limit=${Number(limit) || 250}`
